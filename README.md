@@ -164,7 +164,7 @@ netlab/
 3. **Troubleshooting.** Start a ticket, find the fault with `show` commands and ping, fix it, and press *Check*. The explanation of what was wrong appears after you solve it.
 4. **Quiz.** Choose topic, random or timed mode, or a 20/50/100-question mock exam. Wrong answers are reviewed at the end, and weak topics appear on the Dashboard.
 
-5. **AI assistant.** Press **AI Assistant** (bottom of the sidebar) or **Ask AI** (simulator toolbar). The first time, choose **Google Gemini** (free: aistudio.google.com > Get API key) or **Claude** (paid: platform.claude.com > API keys; separate account from claude.ai, needs a little credit) and paste the key. Then ask anything, for example *"Router aur PC ko kaise connect karun?"* or *"Mere network mein kya galat hai?"*. Commands in answers have a Copy button.
+5. **AI assistant.** Press **AI Assistant** (bottom of the sidebar) or **Ask AI** (simulator toolbar). The first time, choose **Google Gemini** (free: aistudio.google.com > Get API key; the key starts with AQ. or AIza) or **Claude** (paid: platform.claude.com > API keys; separate account from claude.ai, needs a little credit) and paste the key. Then ask anything, for example *"Router aur PC ko kaise connect karun?"* or *"Mere network mein kya galat hai?"*. Commands in answers have a Copy button.
 
 Your simulator workspace is auto-saved in the browser. Progress, quiz history, notes and settings are saved in `backend\data\netlab.db`.
 
@@ -318,4 +318,4 @@ For real-device behaviour, verify important configurations on Cisco Packet Trace
 
 ---
 
-Version 1.6.1 · Made for learning · Data stays on your computer (only questions you send to the AI assistant go out).
+Version 1.6.2 · Made for learning · Data stays on your computer (only questions you send to the AI assistant go out).

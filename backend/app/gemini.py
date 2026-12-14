@@ -30,8 +30,13 @@ def make_http() -> httpx2.Client:
     return httpx2.Client(timeout=httpx2.Timeout(connect=15, read=180, write=60, pool=60), follow_redirects=True)
 
 
+def clean_key(k: str) -> str:
+    return k.strip().strip('"\'').strip()
+
+
 def valid_key(k: str) -> bool:
-    return k.startswith("AIza") and 30 <= len(k) <= 80 and not any(c.isspace() for c in k)
+    """Old keys start with AIza, new AI Studio "auth keys" with AQ. - accept any plausible token, Google decides."""
+    return 20 <= len(k) <= 300 and all(33 <= ord(c) < 127 for c in k) and not k.startswith("sk-ant-")
 
 
 def _error(r: httpx2.Response) -> GeminiError:
@@ -42,6 +47,8 @@ def _error(r: httpx2.Response) -> GeminiError:
         j = {}
     msg = str(j.get("message") or r.reason_phrase or "")
     reasons = " ".join(str(d.get("reason", "")) for d in j.get("details", []) if isinstance(d, dict))
+    if "ACCESS_TOKEN_TYPE_UNSUPPORTED" in reasons and "API key not valid" not in msg:
+        return GeminiError(401, "Google did not accept this kind of key. Copy the key again from aistudio.google.com (Get API key); if it keeps failing, create a new key there.")
     if "API_KEY_INVALID" in reasons or "API key not valid" in msg or ("API_KEY" in reasons and r.status_code in (400, 401)):
         return GeminiError(401, "The Gemini API key was rejected. Create a new key at aistudio.google.com (Get API key) and save it in Settings → AI assistant.")
     if r.status_code == 429:

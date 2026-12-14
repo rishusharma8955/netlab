@@ -225,7 +225,7 @@ function Setup({ status, onSaved }: { status: AiStatus | null; onSaved: () => vo
               Open <b className="text-fg">aistudio.google.com</b> and sign in with your Google account.
             </li>
             <li>
-              Click <b className="text-fg">Get API key</b> → <b className="text-fg">Create API key</b>, copy it (starts with <code>AIza</code>). No card needed.
+              Click <b className="text-fg">Get API key</b> → <b className="text-fg">Create API key</b>, copy it (starts with <code>AQ.</code>, older keys with <code>AIza</code>). No card needed.
             </li>
             <li>Paste it below. It is stored only on this computer (NetLab-data\ai.json), never in backups.</li>
           </ol>
@@ -246,7 +246,7 @@ function Setup({ status, onSaved }: { status: AiStatus | null; onSaved: () => vo
         </ol>
       )}
       <div className="flex gap-2">
-        <Input type="password" placeholder={provider === 'gemini' ? 'AIza...' : 'sk-ant-...'} value={key} onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && key.trim() && save()} autoComplete="off" spellCheck={false} />
+        <Input type="password" placeholder={provider === 'gemini' ? 'AQ... or AIza...' : 'sk-ant-...'} value={key} onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && key.trim() && save()} autoComplete="off" spellCheck={false} />
         <Button variant="primary" disabled={!key.trim() || busy || !status} onClick={save}>
           Save
         </Button>

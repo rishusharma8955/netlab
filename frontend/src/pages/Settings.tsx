@@ -220,7 +220,7 @@ function AiCard() {
           </div>
           <Field label={savedKey ? 'Replace API key' : gemini ? 'Gemini API key' : 'Anthropic API key'} hint="Stored only on this computer in NetLab-data\ai.json. It is never shown again in full and is not included in backups.">
             <div className="flex gap-2">
-              <Input type="password" placeholder={gemini ? 'AIza...' : 'sk-ant-...'} value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false} />
+              <Input type="password" placeholder={gemini ? 'AQ... or AIza...' : 'sk-ant-...'} value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false} />
               <Button variant="primary" disabled={!key.trim() || busy} onClick={() => save(gemini ? { gemini_key: key.trim() } : { api_key: key.trim() })}>
                 Save key
               </Button>
@@ -277,7 +277,7 @@ function AiCard() {
                   Open <b>aistudio.google.com</b> and sign in with your Google account.
                 </li>
                 <li>
-                  <b>Get API key</b> → <b>Create API key</b> → copy it (starts with <code>AIza</code>) and paste it above. No card is needed for the free tier.
+                  <b>Get API key</b> → <b>Create API key</b> → copy it (starts with <code>AQ.</code>, older keys with <code>AIza</code>) and paste it above. No card is needed for the free tier.
                 </li>
               </ol>
               <p className="mt-1.5">

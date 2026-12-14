@@ -119,7 +119,7 @@ jobs:
               try { Invoke-RestMethod -Method Post "http://127.0.0.1:8765/api/ai/test" -ContentType "application/json" -Body '{}' | Out-Null; $ai = "unexpected success" }
               catch { $code = $_.Exception.Response.StatusCode.value__; if ($code -ne 401) { $ai = "AI test returned $code : $($_.ErrorDetails.Message)" } }
               # Gemini: a fake key must be rejected by Google with 401 as well
-              Invoke-RestMethod -Method Put "http://127.0.0.1:8765/api/ai/config" -ContentType "application/json" -Body '{"provider":"gemini","gemini_key":"AIzaCiNotARealKeyNotARealKeyNotAReal1"}' | Out-Null
+              Invoke-RestMethod -Method Put "http://127.0.0.1:8765/api/ai/config" -ContentType "application/json" -Body '{"provider":"gemini","gemini_key":"AQ.CiNotARealKeyNotARealKeyNotARealKey1"}' | Out-Null
               try { Invoke-RestMethod -Method Post "http://127.0.0.1:8765/api/ai/test" -ContentType "application/json" -Body '{}' | Out-Null; $ai = "unexpected Gemini success" }
               catch { $code = $_.Exception.Response.StatusCode.value__; if ($code -ne 401) { $ai = "Gemini test returned $code : $($_.ErrorDetails.Message)" } }
             } catch { $ai = "AI endpoints failed: $_" }

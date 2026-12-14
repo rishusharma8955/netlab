@@ -1,6 +1,10 @@
-**What is new in 1.6.1: free Google Gemini option for the AI assistant**
+**What is new in 1.6.2**
 
-- The AI assistant can now use **Google Gemini** as well as Claude. Gemini has a **free tier**: get a key at aistudio.google.com > Get API key (no card), then paste it in the assistant panel or in Settings > AI assistant.
+- Fix: new Gemini API keys from Google AI Studio start with **AQ.** (older ones with AIza). NetLab refused them with "That does not look like a Gemini API key"; both kinds are accepted now.
+
+**Also in 1.6.1: free Google Gemini option for the AI assistant**
+
+- The AI assistant can now use **Google Gemini** as well as Claude. Gemini has a **free tier**: get a key at aistudio.google.com > Get API key (no card; it starts with AQ. or AIza), then paste it in the assistant panel or in Settings > AI assistant.
 - NetLab chooses the newest Gemini Flash model by itself (or pick one in Settings) and switches automatically when Google retires a model, so the assistant keeps working without a NetLab update.
 - Free-tier limits: Google allows only a limited number of questions per minute and per day. When the limit is reached, NetLab says so; wait a minute or try the next day. On the free tier Google may use what you send to improve its products.
 - Switch between Gemini and Claude any time in Settings > AI assistant; both keys stay saved on your computer.

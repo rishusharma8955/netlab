@@ -316,6 +316,10 @@ def test_ai_gemini(monkeypatch):
     c = client()
     gemini._auto.update(key=None, model=None, at=0.0)
     assert c.put("/api/ai/config", json={"provider": "gemini", "gemini_key": "sk-ant-wrong"}).status_code == 400
+    assert c.put("/api/ai/config", json={"provider": "gemini", "gemini_key": "short"}).status_code == 400
+    # new-format AI Studio keys (AQ.) are accepted, surrounding spaces / quotes are removed
+    st = c.put("/api/ai/config", json={"provider": "gemini", "gemini_key": ' "AQ.Ab8RN6LnewFormatKeyNewFormatKey9876" '}).json()
+    assert st["gemini_key"].startswith("AQ.Ab8R") and st["gemini_key"].endswith("9876")
     st = c.put("/api/ai/config", json={"provider": "gemini", "gemini_key": "AIzaSyTestTestTestTestTestTestTest1234", "gemini_model": "auto"}).json()
     assert st["provider"] == "gemini" and st["configured"] and st["gemini_key"].endswith("1234") and "TestTest" not in json.dumps(st)
     assert "AIza" not in c.get("/api/backup").text

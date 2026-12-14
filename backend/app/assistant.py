@@ -346,9 +346,9 @@ def put_config(body: CfgIn, request: Request) -> dict[str, Any]:
             else:
                 cfg.pop("api_key", None)
         if body.gemini_key is not None:
-            k = body.gemini_key.strip()
+            k = gemini.clean_key(body.gemini_key)
             if k and not gemini.valid_key(k):
-                raise HTTPException(400, "That does not look like a Gemini API key (it starts with AIza).")
+                raise HTTPException(400, "That does not look like a Gemini API key (copy the whole key from aistudio.google.com; it starts with AQ. or AIza).")
             if k:
                 cfg["gemini_key"] = k
             else:
