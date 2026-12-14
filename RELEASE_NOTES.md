@@ -1,4 +1,11 @@
-**What is new in 1.6.0: AI assistant**
+**What is new in 1.6.1: free Google Gemini option for the AI assistant**
+
+- The AI assistant can now use **Google Gemini** as well as Claude. Gemini has a **free tier**: get a key at aistudio.google.com > Get API key (no card), then paste it in the assistant panel or in Settings > AI assistant.
+- NetLab chooses the newest Gemini Flash model by itself (or pick one in Settings) and switches automatically when Google retires a model, so the assistant keeps working without a NetLab update.
+- Free-tier limits: Google allows only a limited number of questions per minute and per day. When the limit is reached, NetLab says so; wait a minute or try the next day. On the free tier Google may use what you send to improve its products.
+- Switch between Gemini and Claude any time in Settings > AI assistant; both keys stay saved on your computer.
+
+**Also in 1.6.x: AI assistant**
 
 - **AI Assistant** button at the bottom of the sidebar, and **Ask AI** in the simulator toolbar. Ask CCNA and how-to questions in Hinglish, Hindi or English: how to connect a router and a PC, which cable to use, why a ping fails, VLAN / OSPF / NAT commands, subnetting.
 - With **Include my network** ticked, the assistant reads a snapshot of your current network (devices, IPs, cables, link state, routing tables, running-configs) and answers with your real device and port names. The *network snapshot sent* link under a question shows exactly what was sent.

@@ -118,7 +118,8 @@ export const api = {
   downloadUpdate: () => req<UpdateStatus>('POST', '/api/app/update/download'),
   updateStatus: () => req<UpdateStatus>('GET', '/api/app/update/status'),
   aiStatus: () => req<AiStatus>('GET', '/api/ai/status'),
-  aiConfig: (c: { api_key?: string; model?: string; effort?: string }) => req<AiStatus>('PUT', '/api/ai/config', c),
+  aiConfig: (c: { provider?: 'claude' | 'gemini'; api_key?: string; model?: string; effort?: string; gemini_key?: string; gemini_model?: string }) => req<AiStatus>('PUT', '/api/ai/config', c),
+  aiGeminiModels: () => req<{ models: { id: string; label: string }[]; auto: string | null }>('GET', '/api/ai/gemini/models'),
   aiTest: () => req<{ ok: boolean; model: string }>('POST', '/api/ai/test', {}),
 };
 
@@ -147,7 +148,11 @@ export interface UpdateStatus {
 }
 
 export interface AiStatus {
+  provider: 'claude' | 'gemini';
   configured: boolean;
+  gemini_key: string | null;
+  gemini_model: string;
+  active_label: string;
   key: string | null;
   source: 'saved' | 'environment' | null;
   model: string;

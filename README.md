@@ -75,7 +75,7 @@ You do **not** need Node.js to use NetLab. The user interface is shipped already
 | **Command reference** | About 140 IOS commands with mode, syntax, examples and notes. Commands that are only approximated are marked. |
 | **Notes** | Create, search, bookmark and tag notes. Export them as Markdown or JSON. |
 | **Progress** | Charts of quiz scores and activity, module and lab progress, strong and weak areas, and exam history. |
-| **AI assistant** | A CCNA tutor built in (button at the bottom of the sidebar, and **Ask AI** in the simulator). Ask in Hinglish, Hindi or English: "router aur PC kaise connect karun?", "mera ping kyun fail ho raha hai?", "is lab ka next step?". With *Include my network* ticked it reads a text snapshot of your devices, addresses, cables and running-configs, so it can point at the real mistake; the *network snapshot sent* link under your question shows exactly what was sent. In labs it gives hints before full solutions; it is switched off in practical exams. Needs internet and your own Anthropic API key (Settings > AI assistant; paid per use by Anthropic, a few US cents per question with Claude Opus 5.5, less with Sonnet or Haiku). It explains and suggests; it cannot change your network, and it can be wrong. |
+| **AI assistant** | A CCNA tutor built in (button at the bottom of the sidebar, and **Ask AI** in the simulator). Ask in Hinglish, Hindi or English: "router aur PC kaise connect karun?", "mera ping kyun fail ho raha hai?", "is lab ka next step?". With *Include my network* ticked it reads a text snapshot of your devices, addresses, cables and running-configs, so it can point at the real mistake; the *network snapshot sent* link under your question shows exactly what was sent. In labs it gives hints before full solutions; it is switched off in practical exams. Needs internet and a key for one of two services (Settings > AI assistant): **Google Gemini** (free tier with per-minute and daily limits; key from aistudio.google.com, no card) or **Claude by Anthropic** (paid per use, a few US cents per question with Claude Opus 5.5, less with Sonnet or Haiku). For Gemini, NetLab picks the newest Flash model by itself and switches when Google retires a model. It explains and suggests; it cannot change your network, and it can be wrong. |
 | **Settings** | Dark or light theme, language (English, Hindi or both), profile, backup export and import, reset, and version information. |
 
 ---
@@ -164,7 +164,7 @@ netlab/
 3. **Troubleshooting.** Start a ticket, find the fault with `show` commands and ping, fix it, and press *Check*. The explanation of what was wrong appears after you solve it.
 4. **Quiz.** Choose topic, random or timed mode, or a 20/50/100-question mock exam. Wrong answers are reviewed at the end, and weak topics appear on the Dashboard.
 
-5. **AI assistant.** Press **AI Assistant** (bottom of the sidebar) or **Ask AI** (simulator toolbar). The first time, paste an Anthropic API key (get one at platform.claude.com > API keys; the Claude Console is a separate account from claude.ai and needs a little credit). Then ask anything, for example *"Router aur PC ko kaise connect karun?"* or *"Mere network mein kya galat hai?"*. Commands in answers have a Copy button.
+5. **AI assistant.** Press **AI Assistant** (bottom of the sidebar) or **Ask AI** (simulator toolbar). The first time, choose **Google Gemini** (free: aistudio.google.com > Get API key) or **Claude** (paid: platform.claude.com > API keys; separate account from claude.ai, needs a little credit) and paste the key. Then ask anything, for example *"Router aur PC ko kaise connect karun?"* or *"Mere network mein kya galat hai?"*. Commands in answers have a Copy button.
 
 Your simulator workspace is auto-saved in the browser. Progress, quiz history, notes and settings are saved in `backend\data\netlab.db`.
 
@@ -310,7 +310,7 @@ NetLab tries hard to be correct for the CCNA syllabus, but it is a model, not re
 - **IPv6 and EIGRP are simplified.**
   - IPv6: no DHCPv6, no IPv6 ACLs, no IPv6 NAT, firewall rules that name IPv4 addresses do not match IPv6 (IPv6 uses "any" rules and the security levels), no duplicate address detection, and the PC Web/DNS tools stay IPv4. OSPFv3 is single process, no virtual links. PCs use SLAAC or a static address.
   - EIGRP: IPv4 internal routes only. No EIGRP for IPv6, no redistribution, no summarisation (`auto-summary` is stored but not applied), no authentication or stub routing. The result is the converged table; the DUAL query/reply process is not animated.
-- **AI assistant.** Answers come from an AI model (Claude) and can be wrong or not match NetLab exactly; check them with show commands and ping. It needs internet and a paid Anthropic API key. Your question, the chat so far and (if ticked) the network snapshot are sent to Anthropic. It only reads the snapshot; it does not type commands or change devices for you.
+- **AI assistant.** Answers come from an AI model (Claude) and can be wrong or not match NetLab exactly; check them with show commands and ping. It needs internet and a Gemini or Anthropic API key. Your question, the chat so far and (if ticked) the network snapshot are sent to the chosen service (Google or Anthropic). Gemini's free tier has daily limits, and Google may use free-tier data to improve its products. It only reads the snapshot; it does not type commands or change devices for you.
 - **Not included.** BGP, RIP, QoS, VPN or IPsec, a wireless LAN controller (WLC), IoT devices, Python programming inside the simulator, multi-user labs, and automation APIs (covered as theory only).
 - **One user, local only.** There is no login, and it is designed for one person on `127.0.0.1`. Do not expose it to a network.
 
@@ -318,4 +318,4 @@ For real-device behaviour, verify important configurations on Cisco Packet Trace
 
 ---
 
-Version 1.6.0 · Made for learning · Data stays on your computer (only questions you send to the AI assistant go out).
+Version 1.6.1 · Made for learning · Data stays on your computer (only questions you send to the AI assistant go out).

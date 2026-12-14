@@ -304,3 +304,84 @@ def test_ai_windows_socket_option_fallback(monkeypatch):
     monkeypatch.setattr(assistant, "_plain_http", True)
     assert isinstance(assistant.make_client()._client, httpx2.Client)
     c.put("/api/ai/config", json={"api_key": ""})
+
+
+def test_ai_gemini(monkeypatch):
+    import json
+
+    import httpx2
+
+    from app import gemini
+
+    c = client()
+    gemini._auto.update(key=None, model=None, at=0.0)
+    assert c.put("/api/ai/config", json={"provider": "gemini", "gemini_key": "sk-ant-wrong"}).status_code == 400
+    st = c.put("/api/ai/config", json={"provider": "gemini", "gemini_key": "AIzaSyTestTestTestTestTestTestTest1234", "gemini_model": "auto"}).json()
+    assert st["provider"] == "gemini" and st["configured"] and st["gemini_key"].endswith("1234") and "TestTest" not in json.dumps(st)
+    assert "AIza" not in c.get("/api/backup").text
+
+    calls = []
+    retired = {"gemini-3.8-flash"}
+
+    def handler(req: httpx2.Request):
+        calls.append((req.method, req.url.path, req.headers.get("x-goog-api-key")))
+        p = req.url.path
+        if p.endswith("/models"):
+            return httpx2.Response(200, json={"models": [
+                {"name": "models/gemini-3.8-flash", "displayName": "Gemini 3.8 Flash", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.6-flash", "displayName": "Gemini 3.6 Flash", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.9-flash-preview", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.1-pro", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.8-flash-image", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/text-embedding-9", "supportedGenerationMethods": ["embedContent"]},
+            ]})
+        model = p.split("/models/")[1].split(":")[0]
+        if model in retired:
+            return httpx2.Response(404, json={"error": {"code": 404, "message": "not found", "status": "NOT_FOUND"}})
+        if model == "gemini-3.5-flash-lite":
+            return httpx2.Response(429, json={"error": {"code": 429, "message": "quota", "status": "RESOURCE_EXHAUSTED"}})
+        body = json.loads(req.content)
+        assert body["systemInstruction"]["parts"][0]["text"].startswith("You are")
+        if p.endswith(":generateContent"):
+            return httpx2.Response(200, json={"candidates": [{"content": {"parts": [{"text": "OK"}]}, "finishReason": "STOP"}]})
+        assert [x["role"] for x in body["contents"]] == ["user", "model", "user"]
+        assert body["contents"][0]["parts"][0]["text"].startswith("<netlab_snapshot>")
+        chunks = [
+            {"candidates": [{"content": {"parts": [{"text": "thinking...", "thought": True}], "role": "model"}}]},
+            {"candidates": [{"content": {"parts": [{"text": "Straight cable "}], "role": "model"}}]},
+            {"candidates": [{"content": {"parts": [{"text": "use karo."}], "role": "model"}, "finishReason": "STOP"}], "usageMetadata": {"promptTokenCount": 900, "candidatesTokenCount": 20, "thoughtsTokenCount": 30}, "modelVersion": model},
+        ]
+        return httpx2.Response(200, headers={"content-type": "text/event-stream"}, content="".join(f"data: {json.dumps(x)}\r\n\r\n" for x in chunks).encode())
+
+    monkeypatch.setattr(gemini, "make_http", lambda: httpx2.Client(transport=httpx2.MockTransport(handler)))
+    m = c.get("/api/ai/gemini/models").json()
+    ids = [x["id"] for x in m["models"]]
+    assert "gemini-3.8-flash-image" not in ids and "text-embedding-9" not in ids and "gemini-3.1-pro" in ids
+    assert m["auto"] == "gemini-3.8-flash"  # newest stable Flash, not preview, not lite
+
+    body = {"messages": [
+        {"role": "user", "content": "router aur PC?", "context": "Devices: R1"},
+        {"role": "assistant", "content": "..."},
+        {"role": "user", "content": "kaunsi cable?"},
+    ]}
+    # 3.8 Flash was retired after the list: NetLab picks again and uses the next newest Flash
+    retired.add("x")
+    r = c.post("/api/ai/chat", json=body)
+    assert r.status_code == 200, r.text
+    lines = [json.loads(x) for x in r.text.splitlines()]
+    assert "".join(x.get("t", "") for x in lines) == "Straight cable use karo."  # thoughts are not shown
+    assert lines[-1]["done"] and lines[-1]["model"] == "Gemini · gemini-3.6-flash" and lines[-1]["usage"] == {"input": 900, "output": 50, "cache_read": 0, "cache_write": 0}
+    assert all(k == "AIzaSyTestTestTestTestTestTestTest1234" for _, _, k in calls)
+    # a model the user picked that disappeared: back to automatic
+    c.put("/api/ai/config", json={"gemini_model": "gemini-3.8-flash"})
+    assert c.post("/api/ai/test", json={}).json()["model"] == "Gemini · gemini-3.6-flash"
+    assert c.get("/api/ai/status").json()["gemini_model"] == "auto"
+    # free-tier limit -> friendly 429
+    c.put("/api/ai/config", json={"gemini_model": "gemini-3.5-flash-lite"})
+    r = c.post("/api/ai/chat", json=body)
+    assert r.status_code == 429 and "free limit" in r.json()["detail"]
+    # back to Claude; no Gemini key -> clear message
+    c.put("/api/ai/config", json={"gemini_key": ""})
+    assert "No Gemini API key" in c.post("/api/ai/test", json={}).json()["detail"]
+    c.put("/api/ai/config", json={"provider": "claude", "gemini_model": "auto"})

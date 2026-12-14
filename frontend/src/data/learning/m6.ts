@@ -122,7 +122,7 @@ Fun fact: NetLab itself has a REST API - the frontend uses GET/POST/PUT/DELETE o
 Status codes: 200 OK, 201 Created, 400 galat request, 401 login nahi, 403 permission nahi, 404 nahi mila, 500 server error.
 
 NetLab khud REST API use karta hai (/api/notes, /api/projects).`,
-      example: 'GET http://127.0.0.1:8000/api/health returns {"ok": true, "version": "1.6.0", ...} - open it in your browser while NetLab runs.',
+      example: 'GET http://127.0.0.1:8000/api/health returns {"ok": true, "version": "1.6.1", ...} - open it in your browser while NetLab runs.',
       mistakes: ['Using GET to change data.', 'Confusing 401 (not authenticated) and 403 (not allowed).'],
       quiz: [
         { q: 'Which HTTP method creates a new resource?', o: ['GET', 'POST', 'DELETE', 'HEAD'], a: 1, e: 'POST = Create.' },

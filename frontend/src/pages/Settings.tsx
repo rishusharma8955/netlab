@@ -152,19 +152,29 @@ function AiCard() {
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [test, setTest] = useState<string | null>(null);
+  const [gModels, setGModels] = useState<{ list: { id: string; label: string }[]; auto: string | null; error?: string } | null>(null);
   const load = () => api.aiStatus().then(setSt, (e) => setErr((e as Error).message));
   useEffect(() => {
     load();
   }, []);
-  const save = async (c: { api_key?: string; model?: string; effort?: string }) => {
+  const gemini = st?.provider === 'gemini';
+  const loadGemini = () =>
+    api.aiGeminiModels().then(
+      (r) => setGModels({ list: r.models, auto: r.auto }),
+      (e) => setGModels({ list: [], auto: null, error: (e as Error).message }),
+    );
+  useEffect(() => {
+    if (gemini && st?.gemini_key) loadGemini();
+  }, [gemini, st?.gemini_key]);
+  const save = async (c: Parameters<typeof api.aiConfig>[0]) => {
     setBusy(true);
     setTest(null);
     try {
       setSt(await api.aiConfig(c));
       useAssistant.getState().refresh();
-      if (c.api_key !== undefined) {
+      if (c.api_key !== undefined || c.gemini_key !== undefined) {
         setKey('');
-        toast(c.api_key ? 'API key saved on this computer' : 'API key removed', 'ok');
+        toast(c.api_key || c.gemini_key ? 'API key saved on this computer' : 'API key removed', 'ok');
       }
     } catch (e) {
       toast((e as Error).message, 'error');
@@ -178,76 +188,119 @@ function AiCard() {
     try {
       const r = await api.aiTest();
       setTest(`Working. The AI answered using ${r.model}.`);
+      useAssistant.getState().refresh();
     } catch (e) {
       setTest(`Failed: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
   };
+  const savedKey = gemini ? st?.gemini_key : st?.key;
   return (
     <Card title="AI assistant">
       {err && !st && <Callout tone="warn">The backend is not reachable: {err}</Callout>}
       {st && (
         <div className="space-y-3 text-sm">
           <p className="text-muted">
-            The AI assistant (button at the bottom of the sidebar, and <b>Ask AI</b> in the simulator) answers CCNA and how-to questions and can look at your current network. It runs on Claude by Anthropic, over the internet, with your own Anthropic API key. Nothing is sent until you ask a question.
+            The AI assistant (button at the bottom of the sidebar, and <b>Ask AI</b> in the simulator) answers CCNA and how-to questions and can look at your current network. It works over the internet with an AI service and your own key. Nothing is sent until you ask a question.
           </p>
+          <Field label="AI service">
+            <Select value={st.provider} onChange={(e) => save({ provider: e.target.value as 'claude' | 'gemini' })} disabled={busy}>
+              <option value="gemini">Google Gemini (free tier with daily limits)</option>
+              <option value="claude">Claude by Anthropic (paid per question)</option>
+            </Select>
+          </Field>
           <div className="flex flex-wrap items-center gap-2">
             Status:{' '}
-            {st.configured ? <Badge tone="ok">{st.source === 'saved' ? `key saved (${st.key})` : 'using ANTHROPIC_API_KEY / ant sign-in'}</Badge> : <Badge tone="warn">no API key yet</Badge>}
+            {st.configured ? (
+              <Badge tone="ok">{savedKey ? `key saved (${savedKey})` : 'using ANTHROPIC_API_KEY / ant sign-in'}</Badge>
+            ) : (
+              <Badge tone="warn">no {gemini ? 'Gemini' : 'Anthropic'} API key yet</Badge>
+            )}
           </div>
-          <Field label={st.key ? 'Replace API key' : 'Anthropic API key'} hint="Stored only on this computer in NetLab-data\ai.json. It is never shown again in full and is not included in backups.">
+          <Field label={savedKey ? 'Replace API key' : gemini ? 'Gemini API key' : 'Anthropic API key'} hint="Stored only on this computer in NetLab-data\ai.json. It is never shown again in full and is not included in backups.">
             <div className="flex gap-2">
-              <Input type="password" placeholder="sk-ant-..." value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false} />
-              <Button variant="primary" disabled={!key.trim() || busy} onClick={() => save({ api_key: key.trim() })}>
+              <Input type="password" placeholder={gemini ? 'AIza...' : 'sk-ant-...'} value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false} />
+              <Button variant="primary" disabled={!key.trim() || busy} onClick={() => save(gemini ? { gemini_key: key.trim() } : { api_key: key.trim() })}>
                 Save key
               </Button>
-              {st.key && (
-                <Button variant="danger" disabled={busy} onClick={() => save({ api_key: '' })}>
+              {savedKey && (
+                <Button variant="danger" disabled={busy} onClick={() => save(gemini ? { gemini_key: '' } : { api_key: '' })}>
                   Remove
                 </Button>
               )}
             </div>
           </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Model">
-              <Select value={st.model} onChange={(e) => save({ model: e.target.value })} disabled={busy}>
-                {st.models.map((m) => (
+          {gemini ? (
+            <Field label="Gemini model" hint="Automatic picks the newest Flash model (best for the free tier) and switches by itself when Google retires a model.">
+              <Select value={st.gemini_model} onChange={(e) => save({ gemini_model: e.target.value })} disabled={busy || !st.gemini_key}>
+                <option value="auto">Automatic{gModels?.auto ? ` (now ${gModels.auto})` : ''}</option>
+                {gModels?.list.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.label}
+                    {m.label} ({m.id})
                   </option>
                 ))}
+                {st.gemini_model !== 'auto' && !gModels?.list.some((m) => m.id === st.gemini_model) && <option value={st.gemini_model}>{st.gemini_model}</option>}
               </Select>
+              {gModels?.error && <span className="mt-1 block text-xs text-bad">Could not load the model list: {gModels.error}</span>}
             </Field>
-            <Field label="Answer depth" hint="Deeper = more careful thinking, slower and costs more">
-              <Select value={st.effort} onChange={(e) => save({ effort: e.target.value })} disabled={busy}>
-                <option value="low">Quick</option>
-                <option value="medium">Normal (recommended)</option>
-                <option value="high">Deep</option>
-              </Select>
-            </Field>
-          </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Model">
+                <Select value={st.model} onChange={(e) => save({ model: e.target.value })} disabled={busy}>
+                  {st.models.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Answer depth" hint="Deeper = more careful thinking, slower and costs more">
+                <Select value={st.effort} onChange={(e) => save({ effort: e.target.value })} disabled={busy}>
+                  <option value="low">Quick</option>
+                  <option value="medium">Normal (recommended)</option>
+                  <option value="high">Deep</option>
+                </Select>
+              </Field>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={runTest} disabled={busy || !st.configured}>
               Test connection
             </Button>
             {test && <span className={test.startsWith('Failed') ? 'text-bad' : test.startsWith('Working') ? 'text-ok' : 'text-muted'}>{test}</span>}
           </div>
-          <Callout tone="info" title="How to get an API key">
-            <ol className="list-decimal space-y-0.5 pl-5">
-              <li>
-                Open <b>platform.claude.com</b> and sign in. The Claude Console is a separate account from claude.ai, and API use is billed separately.
-              </li>
-              <li>Add credit under Billing (a small amount lasts a long time for study questions).</li>
-              <li>API keys → Create key → copy it and paste it above.</li>
-            </ol>
-            <p className="mt-1.5">
-              Rough cost per question: Opus 5.5 a few US cents, Sonnet 5.5 about half of that, Haiku 5.5 well under one cent (longer chats and big networks cost more). Each answer shows the tokens it used.
-            </p>
-            <p className="mt-1.5">
-              Developers can skip the key: NetLab also uses an <code>ANTHROPIC_API_KEY</code> environment variable or an <code>ant auth login</code> sign-in.
-            </p>
-          </Callout>
+          {gemini ? (
+            <Callout tone="info" title="How to get a free Gemini API key">
+              <ol className="list-decimal space-y-0.5 pl-5">
+                <li>
+                  Open <b>aistudio.google.com</b> and sign in with your Google account.
+                </li>
+                <li>
+                  <b>Get API key</b> → <b>Create API key</b> → copy it (starts with <code>AIza</code>) and paste it above. No card is needed for the free tier.
+                </li>
+              </ol>
+              <p className="mt-1.5">
+                The free tier allows only a limited number of questions per minute and per day; Google sets and changes the numbers (see your limits in AI Studio). When the limit is reached, NetLab tells you; wait a minute or try the next day. On the free tier Google may use what you send to improve its products, so do not type personal information.
+              </p>
+            </Callout>
+          ) : (
+            <Callout tone="info" title="How to get an Anthropic API key">
+              <ol className="list-decimal space-y-0.5 pl-5">
+                <li>
+                  Open <b>platform.claude.com</b> and sign in. The Claude Console is a separate account from claude.ai, and API use is billed separately.
+                </li>
+                <li>Add credit under Billing (a small amount lasts a long time for study questions).</li>
+                <li>API keys → Create key → copy it and paste it above.</li>
+              </ol>
+              <p className="mt-1.5">
+                Rough cost per question: Opus 5.5 a few US cents, Sonnet 5.5 about half of that, Haiku 5.5 well under one cent (longer chats and big networks cost more). Each answer shows the tokens it used.
+              </p>
+              <p className="mt-1.5">
+                Developers can skip the key: NetLab also uses an <code>ANTHROPIC_API_KEY</code> environment variable or an <code>ant auth login</code> sign-in.
+              </p>
+            </Callout>
+          )}
           <p className="text-xs text-muted">
             What is sent: your question, the chat so far, and (when "Include my network" is ticked) a text snapshot of your devices, IP addresses, cables and running-configs, including lab passwords typed into them. Practical exams switch the assistant off. Answers can be wrong: verify with show commands and ping.
           </p>

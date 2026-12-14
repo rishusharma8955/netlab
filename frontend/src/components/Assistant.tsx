@@ -130,6 +130,7 @@ export const useAssistant = create<AssistantState>((set, get) => ({
     } finally {
       ctrl = null;
       set({ busy: false });
+      get().refresh(); // the model name may have been chosen automatically
       // drop the user's question from history if nothing came back, so it can simply be asked again
       const r = get().msgs.find((m) => m.id === reply.id);
       if (r && !r.content && !r.error && r.stopped) set({ msgs: get().msgs.filter((m) => m.id !== reply.id && m.id !== user.id) });
@@ -180,13 +181,14 @@ function quickPrompts(path: string, hasMission: boolean, devCount: number): stri
 }
 
 function Setup({ status, onSaved }: { status: AiStatus | null; onSaved: () => void }) {
+  const [provider, setProvider] = useState<'gemini' | 'claude'>(status?.provider === 'claude' && status.key ? 'claude' : 'gemini');
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const toast = useApp((s) => s.toast);
   const save = async () => {
     setBusy(true);
     try {
-      await api.aiConfig({ api_key: key.trim() });
+      await api.aiConfig(provider === 'gemini' ? { provider, gemini_key: key.trim() } : { provider, api_key: key.trim() });
       setKey('');
       toast('API key saved on this computer', 'ok');
       onSaved();
@@ -196,35 +198,63 @@ function Setup({ status, onSaved }: { status: AiStatus | null; onSaved: () => vo
       setBusy(false);
     }
   };
+  const tab = (id: 'gemini' | 'claude', label: string, sub: string) => (
+    <button
+      className={`flex-1 cursor-pointer rounded-md border px-2 py-1.5 text-left ${provider === id ? 'border-accent bg-accent/10' : 'border-line hover:border-accent/60'}`}
+      onClick={() => (setProvider(id), setKey(''))}
+    >
+      <div className="text-sm font-medium">{label}</div>
+      <div className="text-[11px] text-muted">{sub}</div>
+    </button>
+  );
   return (
     <div className="space-y-3 p-4 text-sm">
       <div className="flex items-center gap-2 font-semibold">
         <KeyRound size={16} className="text-accent" /> One-time setup
       </div>
       {!status && <p className="text-bad">The NetLab backend is not reachable, so the assistant cannot work right now.</p>}
-      <p className="text-muted">
-        The assistant uses Claude (made by Anthropic) over the internet. It needs your own Anthropic API key. Usage is paid per question by Anthropic (a few US cents per question with Opus; Haiku is much cheaper).
-      </p>
-      <ol className="list-decimal space-y-1 pl-5 text-muted">
-        <li>
-          Open <b className="text-fg">platform.claude.com</b> in your browser and sign in (this Claude Console account is separate from claude.ai).
-        </li>
-        <li>Add a little credit under Billing.</li>
-        <li>
-          Go to <b className="text-fg">API keys</b> → Create key, copy it (starts with <code>sk-ant-</code>).
-        </li>
-        <li>Paste it below. It is stored only on this computer (NetLab-data\ai.json), never in backups.</li>
-      </ol>
+      <p className="text-muted">The assistant works over the internet with an AI service. Choose one and paste its key:</p>
       <div className="flex gap-2">
-        <Input type="password" placeholder="sk-ant-..." value={key} onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && key.trim() && save()} autoComplete="off" spellCheck={false} />
+        {tab('gemini', 'Google Gemini', 'free tier, daily limit')}
+        {tab('claude', 'Claude (Anthropic)', 'paid per question')}
+      </div>
+      {provider === 'gemini' ? (
+        <>
+          <ol className="list-decimal space-y-1 pl-5 text-muted">
+            <li>
+              Open <b className="text-fg">aistudio.google.com</b> and sign in with your Google account.
+            </li>
+            <li>
+              Click <b className="text-fg">Get API key</b> → <b className="text-fg">Create API key</b>, copy it (starts with <code>AIza</code>). No card needed.
+            </li>
+            <li>Paste it below. It is stored only on this computer (NetLab-data\ai.json), never in backups.</li>
+          </ol>
+          <p className="text-xs text-muted">
+            Free tier: only a limited number of questions per minute and per day (Google sets the numbers). On the free tier Google may use what you send to improve its products, so do not type personal information.
+          </p>
+        </>
+      ) : (
+        <ol className="list-decimal space-y-1 pl-5 text-muted">
+          <li>
+            Open <b className="text-fg">platform.claude.com</b> and sign in (this Claude Console account is separate from claude.ai).
+          </li>
+          <li>Add a little credit under Billing (a few US cents per question with Opus; Haiku is much cheaper).</li>
+          <li>
+            Go to <b className="text-fg">API keys</b> → Create key, copy it (starts with <code>sk-ant-</code>).
+          </li>
+          <li>Paste it below. It is stored only on this computer (NetLab-data\ai.json), never in backups.</li>
+        </ol>
+      )}
+      <div className="flex gap-2">
+        <Input type="password" placeholder={provider === 'gemini' ? 'AIza...' : 'sk-ant-...'} value={key} onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && key.trim() && save()} autoComplete="off" spellCheck={false} />
         <Button variant="primary" disabled={!key.trim() || busy || !status} onClick={save}>
           Save
         </Button>
       </div>
       <p className="text-xs text-muted">
-        Developers: an <code>ANTHROPIC_API_KEY</code> environment variable or an <code>ant auth login</code> sign-in also works. More options in{' '}
+        Switch the service or the model any time in{' '}
         <Link to="/settings" className="text-accent underline">
-          Settings
+          Settings → AI assistant
         </Link>
         .
       </p>
@@ -272,7 +302,7 @@ export function AssistantPanel() {
         <Sparkles size={16} className="text-accent" />
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">AI Assistant</div>
-          <div className="truncate text-[11px] text-muted">{status ? `${MODEL_NAME[status.model] ?? status.model} · can make mistakes` : 'not connected'}</div>
+          <div className="truncate text-[11px] text-muted">{!status ? 'not connected' : status.configured ? `${status.active_label} · can make mistakes` : 'not set up yet'}</div>
         </div>
         <Button size="sm" onClick={newChat} title="Start a new chat" disabled={!msgs.length}>
           <Plus size={14} /> New
@@ -362,7 +392,7 @@ export function AssistantPanel() {
                 </Button>
               )}
             </div>
-            <p className="mt-1 text-[10px] leading-snug text-muted">Your question{includeNet ? ' and network snapshot' : ''} go to Anthropic to get the answer. AI can be wrong: check commands with show/ping.</p>
+            <p className="mt-1 text-[10px] leading-snug text-muted">Your question{includeNet ? ' and network snapshot' : ''} go to {status?.provider === 'gemini' ? 'Google' : 'Anthropic'} to get the answer. AI can be wrong: check commands with show/ping.</p>
           </div>
         </>
       )}

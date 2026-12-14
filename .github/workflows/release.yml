@@ -86,7 +86,7 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --clean --onefile --windowed --name NetLab `
             --icon backend/packaging/netlab.ico --version-file backend/packaging/version_info.txt `
-            --paths backend --hidden-import app.main --hidden-import app.desktop --hidden-import app.assistant --collect-submodules uvicorn `
+            --paths backend --hidden-import app.main --hidden-import app.desktop --hidden-import app.assistant --hidden-import app.gemini --collect-submodules uvicorn `
             --collect-submodules anthropic --collect-submodules httpx2 --collect-data anthropic `
             --collect-all webview --collect-all clr_loader --collect-all pythonnet `
             --add-data "frontend/dist;frontend/dist" `
@@ -118,6 +118,10 @@ jobs:
               Invoke-RestMethod -Method Put "http://127.0.0.1:8765/api/ai/config" -ContentType "application/json" -Body '{"api_key":"sk-ant-ci-not-a-real-key"}' | Out-Null
               try { Invoke-RestMethod -Method Post "http://127.0.0.1:8765/api/ai/test" -ContentType "application/json" -Body '{}' | Out-Null; $ai = "unexpected success" }
               catch { $code = $_.Exception.Response.StatusCode.value__; if ($code -ne 401) { $ai = "AI test returned $code : $($_.ErrorDetails.Message)" } }
+              # Gemini: a fake key must be rejected by Google with 401 as well
+              Invoke-RestMethod -Method Put "http://127.0.0.1:8765/api/ai/config" -ContentType "application/json" -Body '{"provider":"gemini","gemini_key":"AIzaCiNotARealKeyNotARealKeyNotAReal1"}' | Out-Null
+              try { Invoke-RestMethod -Method Post "http://127.0.0.1:8765/api/ai/test" -ContentType "application/json" -Body '{}' | Out-Null; $ai = "unexpected Gemini success" }
+              catch { $code = $_.Exception.Response.StatusCode.value__; if ($code -ne 401) { $ai = "Gemini test returned $code : $($_.ErrorDetails.Message)" } }
             } catch { $ai = "AI endpoints failed: $_" }
           }
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue

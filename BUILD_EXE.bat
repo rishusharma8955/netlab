@@ -10,7 +10,7 @@ if not exist "frontend\dist\index.html" (
 python -m pip install --disable-pip-version-check -q -r backend\requirements.txt pyinstaller pywebview || (pause & exit /b 1)
 python -m PyInstaller --noconfirm --clean --onefile --windowed --name NetLab ^
   --icon backend\packaging\netlab.ico --version-file backend\packaging\version_info.txt ^
-  --paths backend --hidden-import app.main --hidden-import app.desktop --hidden-import app.assistant --collect-submodules uvicorn ^
+  --paths backend --hidden-import app.main --hidden-import app.desktop --hidden-import app.assistant --hidden-import app.gemini --collect-submodules uvicorn ^
   --collect-submodules anthropic --collect-submodules httpx2 --collect-data anthropic ^
   --collect-all webview --collect-all clr_loader --collect-all pythonnet ^
   --add-data "%CD%\frontend\dist;frontend\dist" ^

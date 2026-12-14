@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 from pathlib import Path
 from typing import Any, Callable, Iterator, Literal
@@ -19,7 +20,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import db
+from . import db, gemini
 
 router = APIRouter(prefix="/api/ai")
 
@@ -283,16 +284,32 @@ def chat_events(mgr: Any, stream: Any) -> Iterator[bytes]:
 # ---------------------------------------------------------------------------
 # endpoints
 # ---------------------------------------------------------------------------
+PROVIDERS = ("claude", "gemini")
+
+
+def _provider(cfg: dict[str, Any]) -> str:
+    return cfg.get("provider") if cfg.get("provider") in PROVIDERS else "claude"
+
+
 def _status() -> dict[str, Any]:
     cfg = load_cfg()
     key = cfg.get("api_key") or ""
+    gkey = cfg.get("gemini_key") or ""
+    provider = _provider(cfg)
+    claude_ok = bool(key) or _env_credentials()
+    model = cfg.get("model") if cfg.get("model") in MODELS else DEFAULT_MODEL
+    gmodel = cfg.get("gemini_model") or "auto"
     return {
-        "configured": bool(key) or _env_credentials(),
+        "provider": provider,
+        "configured": claude_ok if provider == "claude" else bool(gkey),
         "key": _mask(key) if key else None,
         "source": "saved" if key else ("environment" if _env_credentials() else None),
-        "model": cfg.get("model") if cfg.get("model") in MODELS else DEFAULT_MODEL,
+        "model": model,
         "effort": cfg.get("effort") if cfg.get("effort") in EFFORTS else "medium",
         "models": [{"id": k, "label": v} for k, v in MODELS.items()],
+        "gemini_key": _mask(gkey) if gkey else None,
+        "gemini_model": gmodel,
+        "active_label": (MODELS[model].split(" (")[0] if provider == "claude" else f"Gemini · {gmodel if gmodel != 'auto' else (gemini._auto['model'] or 'auto')}"),
         "sdk": anthropic.__version__,
     }
 
@@ -303,9 +320,12 @@ def status() -> dict[str, Any]:
 
 
 class CfgIn(BaseModel):
+    provider: str | None = None
     api_key: str | None = Field(default=None, max_length=400)  # "" removes the saved key
     model: str | None = None
     effort: str | None = None
+    gemini_key: str | None = Field(default=None, max_length=200)
+    gemini_model: str | None = Field(default=None, max_length=120)
 
 
 @router.put("/config")
@@ -313,6 +333,10 @@ def put_config(body: CfgIn, request: Request) -> dict[str, Any]:
     _check_origin(request)
     with _lock:
         cfg = load_cfg()
+        if body.provider is not None:
+            if body.provider not in PROVIDERS:
+                raise HTTPException(400, "Unknown AI provider")
+            cfg["provider"] = body.provider
         if body.api_key is not None:
             k = body.api_key.strip()
             if k and (not k.startswith("sk-ant-") or any(c.isspace() for c in k)):
@@ -321,10 +345,23 @@ def put_config(body: CfgIn, request: Request) -> dict[str, Any]:
                 cfg["api_key"] = k
             else:
                 cfg.pop("api_key", None)
+        if body.gemini_key is not None:
+            k = body.gemini_key.strip()
+            if k and not gemini.valid_key(k):
+                raise HTTPException(400, "That does not look like a Gemini API key (it starts with AIza).")
+            if k:
+                cfg["gemini_key"] = k
+            else:
+                cfg.pop("gemini_key", None)
         if body.model is not None:
             if body.model not in MODELS:
                 raise HTTPException(400, "Unknown model")
             cfg["model"] = body.model
+        if body.gemini_model is not None:
+            m = body.gemini_model.strip() or "auto"
+            if not re.fullmatch(r"auto|[a-z0-9][a-z0-9.\-]*", m):
+                raise HTTPException(400, "Unknown Gemini model")
+            cfg["gemini_model"] = m
         if body.effort is not None:
             if body.effort not in EFFORTS:
                 raise HTTPException(400, "Unknown answer depth")
@@ -333,11 +370,54 @@ def put_config(body: CfgIn, request: Request) -> dict[str, Any]:
     return _status()
 
 
+def _gkey(cfg: dict[str, Any]) -> str:
+    k = cfg.get("gemini_key")
+    if not k:
+        raise HTTPException(400, "No Gemini API key is set. Open Settings → AI assistant and add your free key from aistudio.google.com.")
+    return k
+
+
+def _gemini_call(cfg: dict[str, Any], fn: Callable[[str], Any]) -> tuple[str, Any]:
+    """Run fn(model); if the model was retired, pick the newest available one and retry once."""
+    key = _gkey(cfg)
+    chosen = cfg.get("gemini_model")
+    model = ""
+    try:
+        model = gemini.resolve_model(key, chosen)
+        return model, fn(model)
+    except gemini.GeminiError as e:
+        if not e.model_missing:
+            raise HTTPException(e.code, e.msg) from None
+    try:
+        model = gemini.resolve_model(key, None, refresh=True, exclude=model)
+        if chosen and chosen != "auto":  # the user's model is gone: go back to automatic choice
+            with _lock:
+                c = load_cfg()
+                c["gemini_model"] = "auto"
+                _save_cfg(c)
+        return model, fn(model)
+    except gemini.GeminiError as e:
+        raise HTTPException(e.code, e.msg) from None
+
+
+@router.get("/gemini/models")
+def gemini_models() -> dict[str, Any]:
+    key = _gkey(load_cfg())
+    try:
+        models = gemini.list_models(key)
+    except gemini.GeminiError as e:
+        raise HTTPException(e.code, e.msg) from None
+    return {"models": models, "auto": gemini.pick_default(models)}
+
+
 @router.post("/test")
 def test(request: Request) -> dict[str, Any]:
     """A tiny real request, to check the key, credit and model."""
     _check_origin(request)
     cfg = load_cfg()
+    if _provider(cfg) == "gemini":
+        model, _ = _gemini_call(cfg, lambda m: gemini.generate(_gkey(cfg), m, "You are a connection test. Reply with just OK.", "Reply with just the word: OK"))
+        return {"ok": True, "model": f"Gemini · {model}", "stop": "end_turn"}
     args = request_args({**cfg, "effort": "low"}, [{"role": "user", "content": "Reply with just the word: OK"}])
     args["max_tokens"] = 200
     args.pop("cache_control", None)
@@ -353,7 +433,13 @@ def test(request: Request) -> dict[str, Any]:
 @router.post("/chat")
 def chat(body: ChatIn, request: Request) -> StreamingResponse:
     _check_origin(request)
-    args = request_args(load_cfg(), build_messages(body.messages))
+    cfg = load_cfg()
+    messages = build_messages(body.messages)
+    if _provider(cfg) == "gemini":
+        key = _gkey(cfg)
+        model, (http, r) = _gemini_call(cfg, lambda m: gemini.open_stream(key, m, SYSTEM_PROMPT, messages))
+        return StreamingResponse(gemini.events(http, r, model, _line), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+    args = request_args(cfg, messages)
     try:
         mgr, stream = open_stream(args)
     except Exception as e:  # noqa: BLE001
