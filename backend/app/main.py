@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from . import db
 
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.5.1"
 # NETLAB_DIST is set by the Windows NetLab.exe launcher (files bundled inside the EXE)
 FRONTEND_DIST = Path(os.environ.get("NETLAB_DIST") or Path(__file__).resolve().parents[2] / "frontend" / "dist")
 

@@ -1,0 +1,133 @@
+# Build NetLab.exe on a Windows computer of GitHub and publish it as a GitHub release.
+#
+# How to use: GitHub > Actions > "Build and publish NetLab" > Run workflow.
+# The version comes from backend/app/main.py (APP_VERSION); the release notes from
+# RELEASE_NOTES.md (or the text typed when starting the run). The NetLab app finds the
+# new release with Settings > App & updates > Check for updates.
+name: Build and publish NetLab
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "What is new (leave empty to use RELEASE_NOTES.md)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: ver
+        shell: python
+        run: |
+          import os, re
+          v = re.search(r'APP_VERSION = "([^"]+)"', open("backend/app/main.py", encoding="utf-8").read()).group(1)
+          checks = {
+              "frontend/src/App.tsx": f"VERSION = '{v}'",
+              "frontend/package.json": f'"version": "{v}"',
+              "backend/packaging/version_info.txt": f"'{v}'",
+          }
+          for path, text in checks.items():
+              if text not in open(path, encoding="utf-8").read():
+                  raise SystemExit(f"{path} does not have version {v}: set the same version everywhere")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"version={v}\n")
+          print("NetLab version", v)
+
+      - name: Stop if this version is already released
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.ver.outputs.version }}" > /dev/null 2>&1; then
+            echo "::error::v${{ steps.ver.outputs.version }} is already released. Raise APP_VERSION first."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Frontend tests and build
+        working-directory: frontend
+        run: |
+          npm ci
+          npx tsc -b
+          npx vitest run
+          npm run build
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python packages
+        run: python -m pip install --disable-pip-version-check -r backend/requirements-dev.txt pyinstaller==6.22.3 pywebview==6.2.1
+
+      - name: Backend tests
+        working-directory: backend
+        run: python -m pytest -q
+
+      - name: Build NetLab.exe
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name NetLab `
+            --icon backend/packaging/netlab.ico --version-file backend/packaging/version_info.txt `
+            --paths backend --hidden-import app.main --hidden-import app.desktop --collect-submodules uvicorn `
+            --collect-all webview --collect-all clr_loader --collect-all pythonnet `
+            --add-data "frontend/dist;frontend/dist" `
+            --distpath dist-exe --workpath build/exe backend/netlab_launcher.py
+
+      - name: Check the EXE (version resource and a test start)
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          python -c "import sys; sys.path.insert(0, 'backend'); from app.desktop import exe_info; i = exe_info(open('dist-exe/NetLab.exe', 'rb').read()); print(i); assert i == {'ProductName': 'NetLab', 'ProductVersion': '$v'}, i"
+          $env:NETLAB_HEADLESS = "1"
+          $env:NETLAB_PORT = "8765"
+          $p = Start-Process -FilePath "dist-exe\NetLab.exe" -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 60 -and -not $ok; $i++) {
+            Start-Sleep -Seconds 2
+            try {
+              $h = Invoke-RestMethod "http://127.0.0.1:8765/api/health"
+              $page = Invoke-WebRequest "http://127.0.0.1:8765/" -UseBasicParsing
+              $ok = ($h.version -eq $v) -and ($page.Content -match "<div id=""root"">")
+            } catch { }
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { Get-Content dist-exe\NetLab-data\netlab.log -ErrorAction SilentlyContinue; throw "NetLab.exe did not start" }
+          Write-Host "NetLab.exe $v starts and serves the app"
+
+      - name: Make NetLab-Windows.zip
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path pkg | Out-Null
+          Copy-Item dist-exe\NetLab.exe pkg\
+          (Get-Content backend\packaging\RELEASE_README.txt -Raw).Replace("{VERSION}", $v) | Set-Content -Encoding utf8 pkg\README.txt
+          Compress-Archive -Path pkg\NetLab.exe, pkg\README.txt -DestinationPath NetLab-Windows.zip -CompressionLevel Optimal
+          Get-Item NetLab-Windows.zip | Select-Object Name, Length
+
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          v="${{ steps.ver.outputs.version }}"
+          if [ -n "$NOTES" ]; then printf '%s\n' "$NOTES" > notes.md; else cp RELEASE_NOTES.md notes.md; fi
+          gh release create "v$v" NetLab-Windows.zip --title "NetLab $v" --notes-file notes.md --target "${{ github.sha }}"

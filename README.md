@@ -25,7 +25,7 @@ You get:
 - **Moving old data:** copy your old `backend\data\netlab.db` into `NetLab-data\` next to the EXE (start the EXE once so the folder exists, close it, copy the file, start again).
 - **Updates (online):** open **Settings > App & updates > Check for updates**. NetLab asks GitHub for the newest release of [rishusharma8955/netlab](https://github.com/rishusharma8955/netlab/releases). If there is a newer one, it shows what is new and an **Update now** button: NetLab downloads `NetLab-Windows.zip`, checks that it is a real NetLab build, replaces itself and restarts. Your data folder is not touched. NetLab contacts the internet only when you press the button.
 - **Updates (offline):** download `NetLab-Windows.zip` from the [Releases page](https://github.com/rishusharma8955/netlab/releases) on any computer, then choose **Install update from file…** in the same card.
-- **Publishing a new version (maintainer):** set the version in `backend/app/main.py`, `frontend/src/App.tsx`, `frontend/package.json` and `backend/packaging/version_info.txt`, run BUILD_EXE.bat, put the EXE in `NetLab-Windows.zip`, and create a GitHub release with the tag `vX.Y.Z` and that ZIP attached. The app compares the tag with its own version.
+- **Publishing a new version (maintainer):** set the same version in `backend/app/main.py`, `frontend/src/App.tsx`, `frontend/package.json` and `backend/packaging/version_info.txt`, write what is new in `RELEASE_NOTES.md`, and push. Then on GitHub open **Actions > Build and publish NetLab > Run workflow**. GitHub builds NetLab.exe on Windows, runs the tests, checks that the EXE starts, and publishes release `vX.Y.Z` with `NetLab-Windows.zip`; the app's *Check for updates* then finds it. (BUILD_EXE.bat still builds the EXE on your own PC.)
 - **Windows SmartScreen:** the EXE is not code-signed, so Windows may say "Windows protected your PC". Click *More info* > *Run anyway*. Some antivirus programs also distrust unsigned PyInstaller programs; if yours blocks it, allow the file or use START.bat below.
 - Starting the EXE again while NetLab runs opens a second window on the same NetLab. If port 8000 is taken by another program, NetLab picks the next free port. Set `NETLAB_NO_WINDOW=1` to use the browser instead of the app window.
 - The EXE contains Python, the backend, the built interface and the window component (PyInstaller + pywebview). To rebuild it after changing the code, run **BUILD_EXE.bat** (needs Python).
@@ -314,4 +314,4 @@ For real-device behaviour, verify important configurations on Cisco Packet Trace
 
 ---
 
-Version 1.5.0 · Made for learning · Data stays on your computer.
+Version 1.5.1 · Made for learning · Data stays on your computer.

@@ -134,6 +134,9 @@ def main() -> None:
 
     url = f"http://127.0.0.1:{port}"
     print(f"NetLab running at {url}, data {os.environ['NETLAB_DB']}")
+    if os.environ.get("NETLAB_HEADLESS"):  # automated build checks: serve only, until the process is stopped
+        t.join()
+        return
     if not open_window(url, data):
         # no WebView2: use the browser; this box keeps NetLab running until OK is clicked
         webbrowser.open(url)

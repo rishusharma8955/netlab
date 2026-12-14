@@ -20,7 +20,7 @@ import { NotesPage } from './pages/Notes';
 import { ProgressPage } from './pages/Progress';
 import { SettingsPage } from './pages/Settings';
 
-export const VERSION = '1.5.0';
+export const VERSION = '1.5.1';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
