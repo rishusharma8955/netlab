@@ -1,14 +1,11 @@
-**What is new in 1.5.1**
+**What is new in 1.6.0: AI assistant**
 
-- First version built and published automatically by GitHub Actions on a real Windows computer (earlier versions were built with Wine on Linux).
-
-**Also in 1.5.x**
-
-- **Check for updates / Update now** in Settings > App & updates: NetLab downloads and installs new versions from this page by itself.
-- Packet Tracer style canvas tools: click a device then the canvas; **Ctrl+click** a device to place many; Ctrl+click a cable to connect several pairs.
-- Undo / redo (Ctrl+Z / Ctrl+Y), copy / paste / duplicate (Ctrl+C / Ctrl+V / Ctrl+D), Shift+drag box select, Delete.
-- Rename a device by double-clicking its name; hover a device to see its ports, link state and addresses; canvas notes (N).
-- Port labels and link lights no longer overlap device names and IP addresses.
+- **AI Assistant** button at the bottom of the sidebar, and **Ask AI** in the simulator toolbar. Ask CCNA and how-to questions in Hinglish, Hindi or English: how to connect a router and a PC, which cable to use, why a ping fails, VLAN / OSPF / NAT commands, subnetting.
+- With **Include my network** ticked, the assistant reads a snapshot of your current network (devices, IPs, cables, link state, routing tables, running-configs) and answers with your real device and port names. The *network snapshot sent* link under a question shows exactly what was sent.
+- In labs and troubleshooting tickets it gives a hint first and the full solution only when you ask. It is switched off during practical exams.
+- Commands in answers have a Copy button. Chats are kept after a restart; **New** starts a fresh one.
+- **Setup (one time):** the assistant uses Claude by Anthropic over the internet with your own API key. Create a key at platform.claude.com > API keys (separate account from claude.ai, paid per use), then paste it in the assistant panel or in Settings > AI assistant. The key stays on your computer (NetLab-data\ai.json) and is not included in backups. Settings also lets you pick the model (Opus 5.5 / Sonnet 5.5 / Haiku 5.5) and the answer depth, and test the connection.
+- Honest limits: answers can be wrong; check them with show commands and ping. The assistant cannot change your network.
 
 **Install:** download NetLab-Windows.zip below, extract it, run NetLab.exe.
 **Update:** in NetLab, Settings > App & updates > Check for updates > Update now.

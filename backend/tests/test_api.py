@@ -179,3 +179,128 @@ def test_online_update(tmp_path, monkeypatch):
     monkeypatch.setattr(desktop, "_open", offline)
     r = c.get("/api/app/update/check")
     assert r.status_code == 502 and "internet" in r.json()["detail"]
+
+
+def _sse(events):
+    return "".join(f"event: {e['type']}\ndata: {__import__('json').dumps(e)}\n\n" for e in events).encode()
+
+
+def _fake_claude(monkeypatch, handler):
+    import anthropic
+    import httpx2
+
+    from app import assistant
+
+    def make():
+        return anthropic.Anthropic(api_key="sk-ant-test", base_url="http://claude.test", max_retries=0, http_client=httpx2.Client(transport=httpx2.MockTransport(handler)))
+
+    monkeypatch.setattr(assistant, "make_client", make)
+
+
+def test_ai_assistant(monkeypatch):
+    import json
+
+    import httpx2
+
+    c = client()
+    st = c.get("/api/ai/status").json()
+    assert st["model"] == "claude-opus-5-5" and st["key"] is None
+    # key validation, masking, never returned in full, not in settings or backups
+    assert c.put("/api/ai/config", json={"api_key": "hello"}).status_code == 400
+    st = c.put("/api/ai/config", json={"api_key": "sk-ant-api03-abcdefghijklmnop1234", "model": "claude-sonnet-5-5", "effort": "high"}).json()
+    assert st["configured"] and st["key"] == "sk-ant-…1234" and st["model"] == "claude-sonnet-5-5" and st["effort"] == "high"
+    assert "abcdefghijklmnop" not in json.dumps(c.get("/api/ai/status").json())
+    assert "sk-ant" not in c.get("/api/backup").text and "sk-ant" not in json.dumps(c.get("/api/settings").json())
+    # requests from other web sites are refused
+    assert c.put("/api/ai/config", content='{"model":"claude-haiku-5-5"}', headers={"content-type": "text/plain"}).status_code in (415, 422)
+    assert c.post("/api/ai/chat", json={"messages": [{"role": "user", "content": "hi"}]}, headers={"origin": "http://evil.example"}).status_code == 403
+    c.put("/api/ai/config", json={"model": "claude-opus-5-5", "effort": "medium"})
+
+    seen = {}
+
+    def ok(req: httpx2.Request):
+        seen["body"] = json.loads(req.content)
+        seen["beta"] = req.headers.get("anthropic-beta")
+        msg = {"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-5", "content": [], "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 50, "output_tokens": 1}}
+        return httpx2.Response(200, headers={"content-type": "text/event-stream"}, content=_sse([
+            {"type": "message_start", "message": msg},
+            {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
+            {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Router aur PC "}},
+            {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "ko straight cable se jodo."}},
+            {"type": "content_block_stop", "index": 0},
+            {"type": "message_delta", "delta": {"stop_reason": "end_turn", "stop_sequence": None}, "usage": {"output_tokens": 12}},
+            {"type": "message_stop"},
+        ]))
+
+    _fake_claude(monkeypatch, ok)
+    body = {"messages": [
+        {"role": "user", "content": "router kaise lagau?", "context": "Devices: R1 (router)"},
+        {"role": "assistant", "content": "Palette se Router chuno."},
+        {"role": "user", "content": "aur PC?"},
+    ]}
+    r = c.post("/api/ai/chat", json=body)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/x-ndjson")
+    lines = [json.loads(x) for x in r.text.splitlines()]
+    assert "".join(x.get("t", "") for x in lines) == "Router aur PC ko straight cable se jodo."
+    assert lines[-1]["done"] and lines[-1]["stop"] == "end_turn" and lines[-1]["usage"]["output"] == 12
+    sent = seen["body"]
+    assert sent["model"] == "claude-opus-5-5" and sent["thinking"] == {"type": "adaptive"} and sent["output_config"] == {"effort": "medium"}
+    assert sent["fallbacks"] == "default" and "server-side-fallback-2026-07-01" in seen["beta"]
+    assert sent["system"][0]["cache_control"] == {"type": "ephemeral"} and "NetLab" in sent["system"][0]["text"]
+    assert [m["role"] for m in sent["messages"]] == ["user", "assistant", "user"]
+    assert sent["messages"][0]["content"].startswith("<netlab_snapshot>\nDevices: R1") and sent["messages"][2]["content"] == "aur PC?"
+    # Haiku has no server-side fallback: plain messages endpoint, no beta header
+    c.put("/api/ai/config", json={"model": "claude-haiku-5-5"})
+    c.post("/api/ai/chat", json=body)
+    assert "fallbacks" not in seen["body"] and not seen["beta"]
+    c.put("/api/ai/config", json={"model": "claude-opus-5-5"})
+
+    # errors become friendly messages with a proper status code
+    def bad_key(req):
+        return httpx2.Response(401, json={"type": "error", "error": {"type": "authentication_error", "message": "invalid x-api-key"}})
+
+    _fake_claude(monkeypatch, bad_key)
+    r = c.post("/api/ai/chat", json=body)
+    assert r.status_code == 401 and "API key was rejected" in r.json()["detail"]
+    assert c.post("/api/ai/test", json={}).status_code == 401
+
+    def offline(req):
+        raise httpx2.ConnectError("no route")
+
+    _fake_claude(monkeypatch, offline)
+    r = c.post("/api/ai/chat", json=body)
+    assert r.status_code == 503 and "internet" in r.json()["detail"]
+    # the last message must be a question
+    assert c.post("/api/ai/chat", json={"messages": [{"role": "assistant", "content": "x"}]}).status_code == 400
+    # removing the key
+    assert c.put("/api/ai/config", json={"api_key": ""}).json()["key"] is None
+
+
+def test_ai_windows_socket_option_fallback(monkeypatch):
+    import anthropic
+    import httpx2
+
+    from app import assistant
+
+    c = client()
+    c.put("/api/ai/config", json={"api_key": "sk-ant-api03-abcdefghijklmnop1234", "model": "claude-opus-5-5"})
+    monkeypatch.setattr(assistant, "_plain_http", False)
+
+    def winerr(req):
+        raise httpx2.ConnectError("[WinError 10042] Windows Error 0x273a")
+
+    def ok(req):
+        return httpx2.Response(200, json={"id": "m", "type": "message", "role": "assistant", "model": "claude-opus-5-5", "content": [{"type": "text", "text": "OK"}], "stop_reason": "end_turn", "stop_sequence": None, "usage": {"input_tokens": 5, "output_tokens": 1}})
+
+    def make():
+        h = ok if assistant._plain_http else winerr
+        return anthropic.Anthropic(api_key="sk-ant-test", base_url="http://claude.test", max_retries=0, http_client=httpx2.Client(transport=httpx2.MockTransport(h)))
+
+    monkeypatch.setattr(assistant, "make_client", make)
+    r = c.post("/api/ai/test", json={})
+    assert r.status_code == 200 and r.json()["ok"] and assistant._plain_http
+    # the real make_client builds a plain client after the switch
+    monkeypatch.undo()
+    monkeypatch.setattr(assistant, "_plain_http", True)
+    assert isinstance(assistant.make_client()._client, httpx2.Client)
+    c.put("/api/ai/config", json={"api_key": ""})

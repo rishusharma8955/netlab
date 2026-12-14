@@ -19,8 +19,9 @@ import { CommandsPage } from './pages/Commands';
 import { NotesPage } from './pages/Notes';
 import { ProgressPage } from './pages/Progress';
 import { SettingsPage } from './pages/Settings';
+import { AssistantButton, AssistantPanel } from './components/Assistant';
 
-export const VERSION = '1.5.1';
+export const VERSION = '1.6.0';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -67,7 +68,10 @@ function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <div className="border-t border-line px-4 py-2 text-[11px] text-muted">v{VERSION} · logical simulator, not Cisco IOS</div>
+      <div className="border-t border-line px-2 pt-2">
+        <AssistantButton className="w-full justify-center" />
+      </div>
+      <div className="px-4 py-2 text-[11px] text-muted">v{VERSION} · logical simulator, not Cisco IOS</div>
     </aside>
   );
 }
@@ -134,6 +138,7 @@ export default function App() {
           </Routes>
         </div>
       </main>
+      <AssistantPanel />
       <Toasts />
     </div>
   );

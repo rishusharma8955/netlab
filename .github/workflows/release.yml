@@ -86,7 +86,8 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --clean --onefile --windowed --name NetLab `
             --icon backend/packaging/netlab.ico --version-file backend/packaging/version_info.txt `
-            --paths backend --hidden-import app.main --hidden-import app.desktop --collect-submodules uvicorn `
+            --paths backend --hidden-import app.main --hidden-import app.desktop --hidden-import app.assistant --collect-submodules uvicorn `
+            --collect-submodules anthropic --collect-submodules httpx2 --collect-data anthropic `
             --collect-all webview --collect-all clr_loader --collect-all pythonnet `
             --add-data "frontend/dist;frontend/dist" `
             --distpath dist-exe --workpath build/exe backend/netlab_launcher.py
@@ -108,9 +109,21 @@ jobs:
               $ok = ($h.version -eq $v) -and ($page.Content -match "<div id=""root"">")
             } catch { }
           }
+          $ai = ""
+          if ($ok) {
+            # AI assistant: the SDK is bundled and reaches the Claude API over HTTPS (a fake key must be rejected with 401)
+            try {
+              $s = Invoke-RestMethod "http://127.0.0.1:8765/api/ai/status"
+              Write-Host "anthropic SDK $($s.sdk)"
+              Invoke-RestMethod -Method Put "http://127.0.0.1:8765/api/ai/config" -ContentType "application/json" -Body '{"api_key":"sk-ant-ci-not-a-real-key"}' | Out-Null
+              try { Invoke-RestMethod -Method Post "http://127.0.0.1:8765/api/ai/test" -ContentType "application/json" -Body '{}' | Out-Null; $ai = "unexpected success" }
+              catch { $code = $_.Exception.Response.StatusCode.value__; if ($code -ne 401) { $ai = "AI test returned $code : $($_.ErrorDetails.Message)" } }
+            } catch { $ai = "AI endpoints failed: $_" }
+          }
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           if (-not $ok) { Get-Content dist-exe\NetLab-data\netlab.log -ErrorAction SilentlyContinue; throw "NetLab.exe did not start" }
-          Write-Host "NetLab.exe $v starts and serves the app"
+          if ($ai) { Get-Content dist-exe\NetLab-data\netlab.log -ErrorAction SilentlyContinue; throw $ai }
+          Write-Host "NetLab.exe $v starts, serves the app and the AI assistant reaches the Claude API"
 
       - name: Make NetLab-Windows.zip
         shell: pwsh

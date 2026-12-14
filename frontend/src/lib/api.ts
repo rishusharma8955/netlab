@@ -117,6 +117,9 @@ export const api = {
   checkUpdate: () => req<UpdateCheck>('GET', '/api/app/update/check'),
   downloadUpdate: () => req<UpdateStatus>('POST', '/api/app/update/download'),
   updateStatus: () => req<UpdateStatus>('GET', '/api/app/update/status'),
+  aiStatus: () => req<AiStatus>('GET', '/api/ai/status'),
+  aiConfig: (c: { api_key?: string; model?: string; effort?: string }) => req<AiStatus>('PUT', '/api/ai/config', c),
+  aiTest: () => req<{ ok: boolean; model: string }>('POST', '/api/ai/test', {}),
 };
 
 export function download(filename: string, text: string, type = 'application/json') {
@@ -141,4 +144,53 @@ export interface UpdateStatus {
   total: number;
   error: string | null;
   result: { ok: boolean; current: string; new: string; newer: boolean } | null;
+}
+
+export interface AiStatus {
+  configured: boolean;
+  key: string | null;
+  source: 'saved' | 'environment' | null;
+  model: string;
+  effort: 'low' | 'medium' | 'high';
+  models: { id: string; label: string }[];
+  sdk: string;
+}
+export interface AiChatMsg {
+  role: 'user' | 'assistant';
+  content: string;
+  context?: string;
+}
+export type AiEvent =
+  | { t: string }
+  | { done: true; stop: string | null; model: string; fallback: boolean; usage: { input: number; output: number; cache_read: number; cache_write: number } }
+  | { error: string };
+
+/** Ask the assistant; calls onEvent for every streamed piece. Throws Error(message) when the request fails before streaming. */
+export async function aiChat(messages: AiChatMsg[], onEvent: (e: AiEvent) => void, signal?: AbortSignal): Promise<void> {
+  const r = await fetch('/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages }), signal });
+  if (!r.ok || !r.body) {
+    let msg = `${r.status} ${r.statusText}`;
+    try {
+      const j = await r.json();
+      if (j.detail) msg = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail);
+    } catch {
+      /* ignore */
+    }
+    throw new Error(msg);
+  }
+  const reader = r.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (value) buf += dec.decode(value, { stream: true });
+    let nl;
+    while ((nl = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      if (line) onEvent(JSON.parse(line) as AiEvent);
+    }
+    if (done) break;
+  }
+  if (buf.trim()) onEvent(JSON.parse(buf) as AiEvent);
 }

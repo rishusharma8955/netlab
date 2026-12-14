@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from . import db
 
-APP_VERSION = "1.5.1"
+APP_VERSION = "1.6.0"
 # NETLAB_DIST is set by the Windows NetLab.exe launcher (files bundled inside the EXE)
 FRONTEND_DIST = Path(os.environ.get("NETLAB_DIST") or Path(__file__).resolve().parents[2] / "frontend" / "dist")
 
@@ -40,9 +40,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from . import desktop  # noqa: E402
+from . import assistant, desktop  # noqa: E402
 
 app.include_router(desktop.router)
+app.include_router(assistant.router)
 
 
 # ---------------------------------------------------------------------------

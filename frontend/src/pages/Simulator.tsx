@@ -1,4 +1,5 @@
 import { TYPE_LABEL, modelsFor, type HwType } from '../engine/hardware';
+import { AssistantButton } from '../components/Assistant';
 import { CABLE_CHOICES, autoConnection } from '../engine/cables';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
@@ -531,6 +532,7 @@ function Toolbar({ onFlow, flowOpen }: { onFlow: () => void; flowOpen: boolean }
       />
       <UndoRedo />
       <div className="ml-auto" />
+      <AssistantButton compact />
       <Button size="sm" variant={flowOpen ? 'primary' : 'default'} onClick={onFlow} title="Packet flow / simulation panel">
         <Zap size={14} /> Packet flow
       </Button>

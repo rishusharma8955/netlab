@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Upload, RotateCcw, Moon, Sun, RefreshCw, CloudDownload, ExternalLink } from 'lucide-react';
 import { useApp } from '../lib/store';
-import { api, download, type UpdateCheck } from '../lib/api';
+import { api, download, type AiStatus, type UpdateCheck } from '../lib/api';
+import { useAssistant } from '../components/Assistant';
 import { Button, Card, Field, Input, PageHeader, Select, Callout, Badge, Progress, Md } from '../components/ui';
 import { VERSION } from '../App';
 
@@ -128,6 +129,7 @@ export function SettingsPage() {
           </Button>
         </div>
       </Card>
+      <AiCard />
       <UpdateCard />
       <Card title="About">
         <div className="space-y-1 text-sm">
@@ -140,6 +142,118 @@ export function SettingsPage() {
         </div>
       </Card>
     </div>
+  );
+}
+
+function AiCard() {
+  const toast = useApp((s) => s.toast);
+  const [st, setSt] = useState<AiStatus | null>(null);
+  const [err, setErr] = useState('');
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [test, setTest] = useState<string | null>(null);
+  const load = () => api.aiStatus().then(setSt, (e) => setErr((e as Error).message));
+  useEffect(() => {
+    load();
+  }, []);
+  const save = async (c: { api_key?: string; model?: string; effort?: string }) => {
+    setBusy(true);
+    setTest(null);
+    try {
+      setSt(await api.aiConfig(c));
+      useAssistant.getState().refresh();
+      if (c.api_key !== undefined) {
+        setKey('');
+        toast(c.api_key ? 'API key saved on this computer' : 'API key removed', 'ok');
+      }
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const runTest = async () => {
+    setBusy(true);
+    setTest('Testing…');
+    try {
+      const r = await api.aiTest();
+      setTest(`Working. The AI answered using ${r.model}.`);
+    } catch (e) {
+      setTest(`Failed: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card title="AI assistant">
+      {err && !st && <Callout tone="warn">The backend is not reachable: {err}</Callout>}
+      {st && (
+        <div className="space-y-3 text-sm">
+          <p className="text-muted">
+            The AI assistant (button at the bottom of the sidebar, and <b>Ask AI</b> in the simulator) answers CCNA and how-to questions and can look at your current network. It runs on Claude by Anthropic, over the internet, with your own Anthropic API key. Nothing is sent until you ask a question.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            Status:{' '}
+            {st.configured ? <Badge tone="ok">{st.source === 'saved' ? `key saved (${st.key})` : 'using ANTHROPIC_API_KEY / ant sign-in'}</Badge> : <Badge tone="warn">no API key yet</Badge>}
+          </div>
+          <Field label={st.key ? 'Replace API key' : 'Anthropic API key'} hint="Stored only on this computer in NetLab-data\ai.json. It is never shown again in full and is not included in backups.">
+            <div className="flex gap-2">
+              <Input type="password" placeholder="sk-ant-..." value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false} />
+              <Button variant="primary" disabled={!key.trim() || busy} onClick={() => save({ api_key: key.trim() })}>
+                Save key
+              </Button>
+              {st.key && (
+                <Button variant="danger" disabled={busy} onClick={() => save({ api_key: '' })}>
+                  Remove
+                </Button>
+              )}
+            </div>
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Model">
+              <Select value={st.model} onChange={(e) => save({ model: e.target.value })} disabled={busy}>
+                {st.models.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Answer depth" hint="Deeper = more careful thinking, slower and costs more">
+              <Select value={st.effort} onChange={(e) => save({ effort: e.target.value })} disabled={busy}>
+                <option value="low">Quick</option>
+                <option value="medium">Normal (recommended)</option>
+                <option value="high">Deep</option>
+              </Select>
+            </Field>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={runTest} disabled={busy || !st.configured}>
+              Test connection
+            </Button>
+            {test && <span className={test.startsWith('Failed') ? 'text-bad' : test.startsWith('Working') ? 'text-ok' : 'text-muted'}>{test}</span>}
+          </div>
+          <Callout tone="info" title="How to get an API key">
+            <ol className="list-decimal space-y-0.5 pl-5">
+              <li>
+                Open <b>platform.claude.com</b> and sign in. The Claude Console is a separate account from claude.ai, and API use is billed separately.
+              </li>
+              <li>Add credit under Billing (a small amount lasts a long time for study questions).</li>
+              <li>API keys → Create key → copy it and paste it above.</li>
+            </ol>
+            <p className="mt-1.5">
+              Rough cost per question: Opus 5.5 a few US cents, Sonnet 5.5 about half of that, Haiku 5.5 well under one cent (longer chats and big networks cost more). Each answer shows the tokens it used.
+            </p>
+            <p className="mt-1.5">
+              Developers can skip the key: NetLab also uses an <code>ANTHROPIC_API_KEY</code> environment variable or an <code>ant auth login</code> sign-in.
+            </p>
+          </Callout>
+          <p className="text-xs text-muted">
+            What is sent: your question, the chat so far, and (when "Include my network" is ticked) a text snapshot of your devices, IP addresses, cables and running-configs, including lab passwords typed into them. Practical exams switch the assistant off. Answers can be wrong: verify with show commands and ping.
+          </p>
+        </div>
+      )}
+    </Card>
   );
 }
 
