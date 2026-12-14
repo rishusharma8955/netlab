@@ -1,0 +1,279 @@
+import { useEffect, useRef, useState } from 'react';
+import { Download, Upload, RotateCcw, Moon, Sun, RefreshCw, CloudDownload, ExternalLink } from 'lucide-react';
+import { useApp } from '../lib/store';
+import { api, download, type UpdateCheck } from '../lib/api';
+import { Button, Card, Field, Input, PageHeader, Select, Callout, Badge, Progress, Md } from '../components/ui';
+import { VERSION } from '../App';
+
+export function SettingsPage() {
+  const { theme, setTheme, lang, setLang, profile, setProfile, toast, backendOk, refreshProgress } = useApp();
+  const [health, setHealth] = useState<{ version: string; db: string } | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (backendOk) api.health().then(setHealth).catch(() => undefined);
+  }, [backendOk]);
+
+  const exportBackup = async () => {
+    try {
+      const b = (await api.backup()) as Record<string, unknown>;
+      b.workspace = JSON.parse(localStorage.getItem('netlab.workspace') || 'null');
+      download(`netlab-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(b, null, 2));
+      toast('Backup downloaded', 'ok');
+    } catch (e) {
+      toast(`Backup failed: ${(e as Error).message}`, 'error');
+    }
+  };
+  const importBackup = async (f: File) => {
+    try {
+      const b = JSON.parse(await f.text());
+      if (!confirm('Importing replaces your current progress, projects, notes and history with the backup. Continue?')) return;
+      const r = await api.importBackup(b);
+      if (b.workspace) localStorage.setItem('netlab.workspace', JSON.stringify(b.workspace));
+      await refreshProgress();
+      toast(`Backup imported (${Object.entries(r.imported).map(([k, v]) => `${v} ${k}`).join(', ')}). Reloading…`, 'ok');
+      setTimeout(() => location.reload(), 1200);
+    } catch (e) {
+      toast(`Import failed: ${(e as Error).message}`, 'error');
+    }
+  };
+  const reset = async (scope: 'progress' | 'all') => {
+    const msg = scope === 'progress' ? 'Reset ALL progress (labs, topics, troubleshooting, quiz history, practice time)? Projects and notes are kept.' : 'Delete EVERYTHING (progress, projects, notes, settings)? This cannot be undone. Export a backup first!';
+    if (!confirm(msg)) return;
+    try {
+      await api.reset(scope);
+      if (scope === 'all') localStorage.removeItem('netlab.workspace');
+      await refreshProgress();
+      toast('Reset done', 'ok');
+    } catch (e) {
+      toast(`Reset failed: ${(e as Error).message}`, 'error');
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-4 p-6">
+      <PageHeader title="Settings" />
+      <Card title="Appearance & language">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <div className="mb-1 text-xs font-medium text-muted">Theme</div>
+            <div className="flex gap-2">
+              <Button variant={theme === 'dark' ? 'primary' : 'default'} onClick={() => setTheme('dark')}>
+                <Moon size={14} /> Dark
+              </Button>
+              <Button variant={theme === 'light' ? 'primary' : 'default'} onClick={() => setTheme('light')}>
+                <Sun size={14} /> Light
+              </Button>
+            </div>
+          </div>
+          <Field label="Learning language" hint="Applies to topic explanations in CCNA Learning (Hindi is written in Roman script, Hinglish).">
+            <Select value={lang} onChange={(e) => setLang(e.target.value as 'en' | 'hi' | 'both')}>
+              <option value="both">English + Hindi</option>
+              <option value="en">English only</option>
+              <option value="hi">Hindi only</option>
+            </Select>
+          </Field>
+        </div>
+      </Card>
+      <Card title="Profile">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Name">
+            <Input value={profile.name} onChange={(e) => setProfile({ name: e.target.value })} />
+          </Field>
+          <Field label="Goal">
+            <Input value={profile.goal} onChange={(e) => setProfile({ goal: e.target.value })} />
+          </Field>
+          <Field label="Planned exam date">
+            <Input type="date" value={profile.examDate} onChange={(e) => setProfile({ examDate: e.target.value })} />
+          </Field>
+        </div>
+        {profile.examDate && <p className="mt-2 text-sm text-muted">{Math.max(0, Math.ceil((new Date(profile.examDate).getTime() - Date.now()) / 86400000))} days until your exam.</p>}
+        <p className="mt-2 text-xs text-muted">No account or login - everything stays on this computer.</p>
+      </Card>
+      <Card title="Local database & backup">
+        {backendOk === false && <Callout tone="warn">The backend is not running, so backup/restore is unavailable. Start NetLab with START.bat.</Callout>}
+        <div className="space-y-3 text-sm">
+          <p>
+            Database: <code className="font-mono">{health?.db ?? 'backend/data/netlab.db'}</code> (SQLite). The simulator workspace is also auto-saved in the browser.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={!backendOk} onClick={exportBackup}>
+              <Download size={14} /> Export backup (JSON)
+            </Button>
+            <Button disabled={!backendOk} onClick={() => file.current?.click()}>
+              <Upload size={14} /> Import backup
+            </Button>
+            <input ref={file} type="file" accept=".json,application/json" className="hidden" onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])} />
+          </div>
+          <p className="text-xs text-muted">The backup contains progress, quiz history, practice time, saved projects, notes, settings and the current workspace. You can also simply copy the netlab.db file shown above while NetLab is closed.</p>
+        </div>
+      </Card>
+      <Card title="Reset">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="danger" disabled={!backendOk} onClick={() => reset('progress')}>
+            <RotateCcw size={14} /> Reset progress
+          </Button>
+          <Button variant="danger" disabled={!backendOk} onClick={() => reset('all')}>
+            Delete all data
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              if (confirm('Clear the simulator workspace stored in this browser?')) {
+                localStorage.removeItem('netlab.workspace');
+                location.reload();
+              }
+            }}
+          >
+            Clear browser workspace
+          </Button>
+        </div>
+      </Card>
+      <UpdateCard />
+      <Card title="About">
+        <div className="space-y-1 text-sm">
+          <p>
+            <b>NetLab</b> - CCNA Networking Practice & Simulation Platform <Badge>v{VERSION}</Badge> {health && <Badge tone="ok">backend {health.version}</Badge>}
+          </p>
+          <p className="text-muted">
+            NetLab contains its own <b>logical network simulator</b>. It models interfaces, ARP, switching, VLANs, trunks, STP, routing, OSPF, DHCP, DNS, NAT/PAT, ACLs and more, and its CLI imitates Cisco IOS syntax. It is <b>not</b> Cisco IOS and does not run real router images, so timing, protocol packets and rare commands differ from real equipment. Practice questions are original and are not real exam questions. Cisco, IOS and CCNA are trademarks of Cisco Systems, Inc.; NetLab is not affiliated with Cisco.
+          </p>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function UpdateCard() {
+  const { toast, backendOk } = useApp();
+  const [info, setInfo] = useState<{ version: string; desktop: boolean; db: string } | null>(null);
+  const [busy, setBusy] = useState('');
+  const [check, setCheck] = useState<UpdateCheck | null>(null);
+  const [checkErr, setCheckErr] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [dl, setDl] = useState<{ done: number; total: number } | null>(null);
+  const pick = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (backendOk) api.appInfo().then(setInfo).catch(() => setInfo(null));
+  }, [backendOk]);
+
+  const restart = async () => {
+    setBusy('Installing… NetLab will close and open again in a few seconds.');
+    await api.applyUpdate();
+  };
+
+  const install = async (f: File) => {
+    setBusy('Checking the file…');
+    try {
+      const r = await api.uploadUpdate(f);
+      const q = r.newer
+        ? `Install NetLab ${r.new}? (you have ${r.current})\n\nNetLab will close and start again. Your progress, notes and labs are kept.`
+        : `This file is NetLab ${r.new} and you already have ${r.current}. Install it anyway?`;
+      if (!confirm(q)) {
+        setBusy('');
+        return;
+      }
+      await restart();
+    } catch (e) {
+      setBusy('');
+      toast(`Update failed: ${(e as Error).message}`, 'error');
+    }
+  };
+
+  const doCheck = async () => {
+    setChecking(true);
+    setCheckErr('');
+    try {
+      setCheck(await api.checkUpdate());
+    } catch (e) {
+      setCheck(null);
+      setCheckErr((e as Error).message);
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const updateNow = async () => {
+    if (!check) return;
+    if (!confirm(`Download and install NetLab ${check.latest.version}?\n\nNetLab will close and start again. Your progress, notes and labs are kept.`)) return;
+    try {
+      let st = await api.downloadUpdate();
+      setBusy(`Downloading NetLab ${check.latest.version}…`);
+      while (st.state === 'downloading' || st.state === 'checking') {
+        setDl({ done: st.done, total: st.total });
+        await new Promise((r) => setTimeout(r, 400));
+        st = await api.updateStatus();
+      }
+      setDl(null);
+      if (st.state === 'error' || !st.result) throw new Error(st.error || 'download failed');
+      await restart();
+    } catch (e) {
+      setDl(null);
+      setBusy('');
+      toast(`Update failed: ${(e as Error).message}`, 'error');
+    }
+  };
+
+  const mb = (n: number) => (n / 1048576).toFixed(1);
+  return (
+    <Card title="App & updates">
+      <div className="space-y-2 text-sm">
+        <p>
+          Installed version <Badge>v{info?.version ?? VERSION}</Badge> {info?.desktop ? <Badge tone="ok">desktop app</Badge> : <Badge>browser / START.bat</Badge>}
+        </p>
+        {info && <p className="text-xs text-muted">Data file: <span className="font-mono">{info.db}</span></p>}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" disabled={!!busy || checking || !backendOk} onClick={doCheck}>
+            <RefreshCw size={14} className={checking ? 'animate-spin' : undefined} /> {checking ? 'Checking…' : 'Check for updates'}
+          </Button>
+          {info?.desktop && (
+            <>
+              <Button disabled={!!busy} onClick={() => pick.current?.click()}>
+                <Upload size={14} /> Install update from file…
+              </Button>
+              <input ref={pick} type="file" accept=".exe,.zip" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) install(f); }} />
+            </>
+          )}
+        </div>
+        {checkErr && <Callout tone="bad">Could not check for updates: {checkErr}</Callout>}
+        {check && !check.newer && !busy && <Callout tone="ok">You have the latest version (v{check.current}).</Callout>}
+        {check && check.newer && !busy && (
+          <Callout tone="info" title={`NetLab ${check.latest.version} is available (you have ${check.current})`}>
+            {check.latest.notes && (
+              <div className="mb-2 max-h-48 overflow-auto rounded border border-line bg-panel p-2 text-xs">
+                <Md text={check.latest.notes} />
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {info?.desktop && check.latest.asset ? (
+                <Button variant="primary" onClick={updateNow}>
+                  <CloudDownload size={14} /> Update now ({mb(check.latest.asset.size)} MB)
+                </Button>
+              ) : (
+                <a href={check.latest.page} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel2 px-3 py-1.5 text-sm hover:border-accent">
+                  <ExternalLink size={14} /> Open the download page
+                </a>
+              )}
+            </div>
+          </Callout>
+        )}
+        {busy && (
+          <Callout tone="info">
+            {busy}
+            {dl && dl.total > 0 && (
+              <div className="mt-2">
+                <Progress value={(dl.done / dl.total) * 100} />
+                <div className="mt-1 text-xs text-muted">
+                  {mb(dl.done)} / {mb(dl.total)} MB
+                </div>
+              </div>
+            )}
+          </Callout>
+        )}
+        <p className="text-xs text-muted">
+          <b>Check for updates</b> asks GitHub (github.com/{check?.repo ?? 'rishusharma8955/netlab'}) for the newest release; NetLab contacts the internet only when you press it. <b>Update now</b> downloads it, checks that it is a real NetLab update, replaces NetLab.exe and restarts. Without internet, use <b>Install update from file</b> with a downloaded NetLab-Windows.zip. Your progress, notes and saved labs stay in the NetLab-data folder.
+          {!info?.desktop && ' With START.bat, replace the program files with the new version and keep backend/data/netlab.db.'}
+        </p>
+      </div>
+    </Card>
+  );
+}

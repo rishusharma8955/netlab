@@ -1,0 +1,19 @@
+backend/.venv/
+backend/data/*.db
+__pycache__/
+.pytest_cache/
+frontend/node_modules/
+*.log
+
+# build outputs (published as GitHub release files instead)
+frontend/dist/
+NetLab.exe
+NetLab.new.exe
+NetLab-update.bat
+*.zip
+NetLab-data/
+build/
+backend/build/
+backend/dist/
+*.spec
+screenshots/

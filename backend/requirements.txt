@@ -1,0 +1,3 @@
+# NetLab backend runtime dependencies (installed automatically by START.bat)
+fastapi>=0.110,<1.0
+uvicorn>=0.27,<1.0
