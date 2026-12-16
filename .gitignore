@@ -9,11 +9,11 @@ frontend/node_modules/
 
 # build outputs (published as GitHub release files instead)
 frontend/dist/
-NetLab.exe
-NetLab.new.exe
-NetLab-update.bat
+PacketShala.exe
+PacketShala.new.exe
+PacketShala-update.bat
 *.zip
-NetLab-data/
+PacketShala-data/
 build/
 backend/build/
 backend/dist/

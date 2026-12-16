@@ -647,7 +647,7 @@ export function TopologyCanvas({ readOnly = false, onRequestConnect }: { readOnl
   const onDrop = useCallback(
     (e: DragEvent) => {
       e.preventDefault();
-      const type = e.dataTransfer.getData('application/netlab-device') as DeviceType;
+      const type = e.dataTransfer.getData('application/packetshala-device') as DeviceType;
       if (!type || readOnly) return;
       const p = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY });
       addDevice(type, Math.round(p.x - 30), Math.round(p.y - 25));

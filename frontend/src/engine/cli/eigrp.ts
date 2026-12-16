@@ -28,7 +28,7 @@ export function registerEigrp(cmd: Reg) {
     const o = c.d.ios!;
     o.eigrp = o.eigrp || [];
     const asn = Number(a.asn);
-    if (o.eigrp.length && o.eigrp[0].asn !== asn) return void c.out.push(`% NetLab simulates one EIGRP process per device; "router eigrp ${o.eigrp[0].asn}" already exists (remove it with "no router eigrp ${o.eigrp[0].asn}").`);
+    if (o.eigrp.length && o.eigrp[0].asn !== asn) return void c.out.push(`% PacketShala simulates one EIGRP process per device; "router eigrp ${o.eigrp[0].asn}" already exists (remove it with "no router eigrp ${o.eigrp[0].asn}").`);
     if (!o.eigrp.length) o.eigrp.push({ asn, networks: [], passive: [], autoSummary: false });
     c.s.eigrpAsn = asn;
     c.s.setMode('eigrp');
@@ -87,7 +87,7 @@ export function registerEigrp(cmd: Reg) {
   cmd('eigrp', 'no passive-interface <if:if>', (c, a) => passive(c, str(a, 'if'), false));
   cmd('eigrp', 'auto-summary', (c) => {
     proc(c).autoSummary = true;
-    c.out.push('! NetLab note: auto-summary is stored in the config but classful summarisation is not simulated (modern IOS default is "no auto-summary").');
+    c.out.push('! PacketShala note: auto-summary is stored in the config but classful summarisation is not simulated (modern IOS default is "no auto-summary").');
     bump(c);
   }, { approx: true });
   cmd('eigrp', 'no auto-summary', (c) => {

@@ -176,7 +176,7 @@ Config: ACL se LAN match karo -> \`ip nat inside source list 1 interface g0/1 ov
       en: `**NTP (Network Time Protocol, UDP 123)** synchronizes clocks. Correct time is essential for **log correlation**, certificates and authentication.
 
 - **Stratum**: distance from the reference clock (stratum 0 = atomic/GPS clock, stratum 1 = server attached to it). Lower is better; 16 = unsynchronized.
-- Cisco device as client: \`ntp server 192.168.1.10\`. As server: \`ntp master 3\` (approximate in NetLab).
+- Cisco device as client: \`ntp server 192.168.1.10\`. As server: \`ntp master 3\` (approximate in PacketShala).
 - \`show ntp status\`, \`show ntp associations\`, \`show clock\`.
 - \`clock timezone IST 5 30\` sets the local time zone; \`service timestamps log datetime msec\` adds time stamps to logs.`,
       hi: `**NTP** (UDP 123) sab devices ka time sync karta hai - logs match karne aur certificates ke liye zaroori.
@@ -206,18 +206,18 @@ Config: ACL se LAN match karo -> \`ip nat inside source list 1 interface g0/1 ov
 - Versions: **v1/v2c** use plain-text **community strings** (RO / RW); **v3** adds authentication and encryption (authPriv) - recommended.
 
 \`\`\`
-snmp-server community NetLabRO RO
+snmp-server community PacketShalaRO RO
 snmp-server location Mumbai-DC
 snmp-server contact noc@example.com
 \`\`\`
-(Stored and shown by NetLab; no SNMP manager is simulated.)`,
+(Stored and shown by PacketShala; no SNMP manager is simulated.)`,
       hi: `**SNMP** se monitoring software (NMS) devices ko monitor karta hai. UDP **161** (poll), **162** (traps). Data **MIB** mein, har item ka **OID**.
 
 v1/v2c mein **community string** (password jaisa, plain text). **v3** secure hai (authentication + encryption).`,
       example: 'A monitoring server polls interface counters every 5 minutes (UDP 161) and receives a trap (UDP 162) when a link goes down.',
       commands: [
-        ['snmp-server community NetLabRO RO', 'Read-only community (v2c)'],
-        ['show snmp community', 'List communities (NetLab)'],
+        ['snmp-server community PacketShalaRO RO', 'Read-only community (v2c)'],
+        ['show snmp community', 'List communities (PacketShala)'],
       ],
       mistakes: ['Using "public"/"private" default communities.', 'Giving RW access unnecessarily.', 'Confusing 161 (polling) and 162 (traps).'],
       quiz: [
@@ -270,12 +270,12 @@ QoS tools:
 - **Congestion avoidance**: WRED drops some low-priority packets early.
 - **Policing** (drops/re-marks excess traffic) vs **shaping** (buffers excess, adds delay).
 
-NetLab does not simulate bandwidth/QoS; this topic is theory.`,
+PacketShala does not simulate bandwidth/QoS; this topic is theory.`,
       hi: `**QoS** congestion ke time important traffic (voice/video) ko priority deta hai.
 
 Voice ko chahiye: delay < 150 ms, jitter < 30 ms, loss < 1%.
 
-Tools: **marking** (CoS L2, **DSCP** L3, voice = **EF 46**), **queuing** (LLQ priority queue), **policing** (extra drop) vs **shaping** (extra ko buffer). NetLab mein QoS sirf theory hai.`,
+Tools: **marking** (CoS L2, **DSCP** L3, voice = **EF 46**), **queuing** (LLQ priority queue), **policing** (extra drop) vs **shaping** (extra ko buffer). PacketShala mein QoS sirf theory hai.`,
       example: 'Branch WAN 10 Mbps: LLQ reserves 2 Mbps for EF voice, CBWFQ guarantees 3 Mbps for business apps, and the rest is best effort.',
       mistakes: ['Thinking QoS creates bandwidth.', 'Confusing policing (drops) and shaping (delays).', 'Trusting markings from user PCs.'],
       quiz: [
@@ -292,7 +292,7 @@ Tools: **marking** (CoS L2, **DSCP** L3, voice = **EF 46**), **queuing** (LLQ pr
 SSH configuration on a router/switch:
 \`\`\`
 hostname R1                         ! must not be "Router"
-ip domain-name netlab.local         ! needed to generate keys
+ip domain-name packetshala.local         ! needed to generate keys
 crypto key generate rsa modulus 2048
 ip ssh version 2
 username admin privilege 15 secret Cisco123
@@ -310,7 +310,7 @@ Steps: hostname -> \`ip domain-name\` -> \`crypto key generate rsa\` (modulus 10
 Switch ke liye SVI par IP aur \`ip default-gateway\` bhi chahiye.`,
       example: 'PC> ssh -l admin 192.168.1.1 -> Password: Cisco123 -> R1# . With "transport input telnet" the SSH attempt is refused.',
       commands: [
-        ['ip domain-name netlab.local', 'Domain for the RSA key name'],
+        ['ip domain-name packetshala.local', 'Domain for the RSA key name'],
         ['crypto key generate rsa modulus 2048', 'Create RSA keys (enables SSH)'],
         ['ip ssh version 2', 'Use SSHv2 only'],
         ['username admin secret Cisco123', 'Local user'],
@@ -343,14 +343,14 @@ R1# copy running-config tftp:
 Address or name of remote host []? 192.168.1.10
 Destination filename [r1-confg]?
 \`\`\`
-Restore: \`copy tftp: running-config\` (merges). In NetLab the file appears in the server's Services > TFTP tab.`,
+Restore: \`copy tftp: running-config\` (merges). In PacketShala the file appears in the server's Services > TFTP tab.`,
       hi: `**FTP** (TCP 20/21) mein login hota hai, **TFTP** (UDP 69) mein koi login nahi - simple aur fast.
 
-Config backup: \`copy running-config tftp:\` -> server IP -> filename. NetLab mein file server ke Services > TFTP tab mein dikhegi.`,
+Config backup: \`copy running-config tftp:\` -> server IP -> filename. PacketShala mein file server ke Services > TFTP tab mein dikhegi.`,
       example: 'Before an upgrade, the engineer backs up R1 to the TFTP server 192.168.1.10 as "r1-confg".',
       commands: [
         ['copy running-config tftp:', 'Back up the config to a TFTP server'],
-        ['ftp 192.168.1.10', 'PC: open FTP (connectivity test in NetLab)'],
+        ['ftp 192.168.1.10', 'PC: open FTP (connectivity test in PacketShala)'],
       ],
       mistakes: ['Using TFTP across untrusted networks (no security).', 'TFTP service disabled on the server.', 'ACL blocking UDP 69.'],
       quiz: [

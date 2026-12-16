@@ -34,7 +34,7 @@ type Egress = { iface: Iface; nextHop: bigint } | { error: string };
 
 function route6(ctx: SimCtx, s6: State6, d: Device, dst: bigint, src?: bigint): Egress {
   const st = ctx.st;
-  if (!forwards6(d) && !isHostType(d.type) && !d.ios) return { error: `${d.name} does not support IPv6 in NetLab` };
+  if (!forwards6(d) && !isHostType(d.type) && !d.ios) return { error: `${d.name} does not support IPv6 in PacketShala` };
   if (isHostType(d.type) || !forwards6(d)) {
     // host behaviour: on-link prefix, link-local, or default router
     const ifs = isHostType(d.type) ? [hostNic6(d)].filter((x): x is Iface => !!x) : d.interfaces.filter((i) => v6Enabled(d, i));

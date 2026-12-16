@@ -129,20 +129,20 @@ Har port alag collision domain hai. Ek VLAN = ek broadcast domain. L2 switch rou
 - **Next-Generation Firewalls (NGFW)** add application awareness, IPS (intrusion prevention), URL filtering and malware protection.
 - An **IPS** inspects traffic for attack signatures and can block it inline.
 
-In NetLab, the firewall device uses a simplified **zone + security-level** model with an ordered rule table (inspired by ASA concepts, not an exact emulation).`,
+In PacketShala, the firewall device uses a simplified **zone + security-level** model with an ordered rule table (inspired by ASA concepts, not an exact emulation).`,
       hi: `**Firewall** network ke zones (inside, outside, DMZ) ke beech **security policy** lagata hai.
 
 - **Stateful** firewall connection yaad rakhta hai - andar se gaya request ka reply apne aap allow hota hai.
 - Zyada trusted zone se kam trusted zone jaana allowed; ulta blocked (jab tak rule na ho).
 - **NGFW** mein application control, IPS, URL filtering bhi hota hai.
 
-NetLab ka firewall simplified zone/security-level model use karta hai (real ASA ka exact copy nahi).`,
+PacketShala ka firewall simplified zone/security-level model use karta hai (real ASA ka exact copy nahi).`,
       example: 'Inside (security 100) PCs can browse the Internet (security 0). The Internet cannot start connections to the inside. A DMZ web server (security 50) is reachable from outside only because a rule permits TCP 80 to it.',
       diagram: `[Inside 100]---[ FW ]---[Outside 0]--- Internet
                   |
               [DMZ 50] Web server`,
       commands: [
-        ['nameif inside', 'Name the zone of an interface (NetLab firewall)'],
+        ['nameif inside', 'Name the zone of an interface (PacketShala firewall)'],
         ['security-level 100', 'Set the trust level of the interface (0-100)'],
       ],
       mistakes: ['Assuming a firewall replaces ACLs on routers everywhere - defence in depth uses both.', 'Forgetting that stateful replies are allowed - you do not need a rule for return traffic.', 'Opening "any any" rules to "make it work".'],
@@ -422,7 +422,7 @@ Types: Global unicast (2000::/3), Unique local (FD..), **Link-local (FE80::/10)*
 
 Address milne ke tareeke: static, **SLAAC**, DHCPv6. EUI-64 MAC ke beech FFFE daalta hai aur 7th bit flip karta hai.
 
-NetLab mein IPv6 commands store aur display hoti hain, par IPv6 forwarding simulate nahi hoti (limitation).`,
+PacketShala mein IPv6 commands store aur display hoti hain, par IPv6 forwarding simulate nahi hoti (limitation).`,
       example: 'MAC 00:1A:2B:3C:4D:5E with prefix 2001:db8:1:1::/64 -> EUI-64 interface ID 021A:2BFF:FE3C:4D5E -> 2001:db8:1:1:21a:2bff:fe3c:4d5e.',
       commands: [
         ['ipv6 unicast-routing', 'Enable IPv6 routing on a router'],
@@ -582,7 +582,7 @@ Traceroute TTL 1, 2, 3... ke saath packet bhejta hai - har router "time exceeded
         { q: 'What is the maximum length of a standard UTP Ethernet segment?', o: ['50 m', '100 m', '185 m', '500 m'], a: 1, e: '100 metres.' },
         { q: 'Which fiber type supports the longest distances?', o: ['Multimode', 'Single-mode', 'Cat6', 'Coaxial'], a: 1, e: 'Single-mode fiber with lasers reaches many kilometres.' },
       ],
-      exercise: 'Connect a PC to a switch, a switch to a switch and a router to a router. Check which cable type NetLab recommends in the connect dialog and why.',
+      exercise: 'Connect a PC to a switch, a switch to a switch and a router to a router. Check which cable type PacketShala recommends in the connect dialog and why.',
     },
     {
       id: 'm1-duplex',
@@ -611,7 +611,7 @@ Speed mismatch ho to link **down** ho jaata hai. Dono side auto rakho ya dono sa
         { q: 'A switch port is set to auto, the PC is hard-coded to 100/full. What will the switch port most likely use?', o: ['100/full', '100/half', '10/half', 'Link down'], a: 1, e: 'It detects speed but cannot negotiate duplex, so it uses half for 10/100.' },
         { q: 'Which symptom points to a duplex mismatch?', o: ['Link is down', 'Late collisions on one side', 'err-disabled port', 'STP blocking'], a: 1, e: 'Late collisions on the half-duplex side are typical.' },
       ],
-      exercise: 'On a switch port, configure "speed 100" and "duplex full", check "show running-config interface", then return them to auto with "speed auto" / "duplex auto". (NetLab stores speed/duplex but does not simulate the performance impact.)',
+      exercise: 'On a switch port, configure "speed 100" and "duplex full", check "show running-config interface", then return them to auto with "speed auto" / "duplex auto". (PacketShala stores speed/duplex but does not simulate the performance impact.)',
     },
     {
       id: 'm1-wireless',

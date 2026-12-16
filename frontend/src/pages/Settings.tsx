@@ -18,7 +18,7 @@ export function SettingsPage() {
     try {
       const b = (await api.backup()) as Record<string, unknown>;
       b.workspace = JSON.parse(localStorage.getItem('netlab.workspace') || 'null');
-      download(`netlab-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(b, null, 2));
+      download(`packetshala-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(b, null, 2));
       toast('Backup downloaded', 'ok');
     } catch (e) {
       toast(`Backup failed: ${(e as Error).message}`, 'error');
@@ -91,10 +91,10 @@ export function SettingsPage() {
         <p className="mt-2 text-xs text-muted">No account or login - everything stays on this computer.</p>
       </Card>
       <Card title="Local database & backup">
-        {backendOk === false && <Callout tone="warn">The backend is not running, so backup/restore is unavailable. Start NetLab with START.bat.</Callout>}
+        {backendOk === false && <Callout tone="warn">The backend is not running, so backup/restore is unavailable. Start PacketShala with START.bat.</Callout>}
         <div className="space-y-3 text-sm">
           <p>
-            Database: <code className="font-mono">{health?.db ?? 'backend/data/netlab.db'}</code> (SQLite). The simulator workspace is also auto-saved in the browser.
+            Database: <code className="font-mono">{health?.db ?? 'backend/data/packetshala.db'}</code> (SQLite). The simulator workspace is also auto-saved in the browser.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button disabled={!backendOk} onClick={exportBackup}>
@@ -105,7 +105,7 @@ export function SettingsPage() {
             </Button>
             <input ref={file} type="file" accept=".json,application/json" className="hidden" onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])} />
           </div>
-          <p className="text-xs text-muted">The backup contains progress, quiz history, practice time, saved projects, notes, settings and the current workspace. You can also simply copy the netlab.db file shown above while NetLab is closed.</p>
+          <p className="text-xs text-muted">The backup contains progress, quiz history, practice time, saved projects, notes, settings and the current workspace. You can also simply copy the packetshala.db file shown above while PacketShala is closed.</p>
         </div>
       </Card>
       <Card title="Reset">
@@ -134,10 +134,10 @@ export function SettingsPage() {
       <Card title="About">
         <div className="space-y-1 text-sm">
           <p>
-            <b>NetLab</b> - CCNA Networking Practice & Simulation Platform <Badge>v{VERSION}</Badge> {health && <Badge tone="ok">backend {health.version}</Badge>}
+            <b>PacketShala</b> - CCNA Networking Practice & Simulation Platform <Badge>v{VERSION}</Badge> {health && <Badge tone="ok">backend {health.version}</Badge>}
           </p>
           <p className="text-muted">
-            NetLab contains its own <b>logical network simulator</b>. It models interfaces, ARP, switching, VLANs, trunks, STP, routing, OSPF, DHCP, DNS, NAT/PAT, ACLs and more, and its CLI imitates Cisco IOS syntax. It is <b>not</b> Cisco IOS and does not run real router images, so timing, protocol packets and rare commands differ from real equipment. Practice questions are original and are not real exam questions. Cisco, IOS and CCNA are trademarks of Cisco Systems, Inc.; NetLab is not affiliated with Cisco.
+            PacketShala contains its own <b>logical network simulator</b>. It models interfaces, ARP, switching, VLANs, trunks, STP, routing, OSPF, DHCP, DNS, NAT/PAT, ACLs and more, and its CLI imitates Cisco IOS syntax. It is <b>not</b> Cisco IOS and does not run real router images, so timing, protocol packets and rare commands differ from real equipment. Practice questions are original and are not real exam questions. Cisco, IOS and CCNA are trademarks of Cisco Systems, Inc.; PacketShala is not affiliated with Cisco.
           </p>
         </div>
       </Card>
@@ -218,7 +218,7 @@ function AiCard() {
               <Badge tone="warn">no {gemini ? 'Gemini' : 'Anthropic'} API key yet</Badge>
             )}
           </div>
-          <Field label={savedKey ? 'Replace API key' : gemini ? 'Gemini API key' : 'Anthropic API key'} hint="Stored only on this computer in NetLab-data\ai.json. It is never shown again in full and is not included in backups.">
+          <Field label={savedKey ? 'Replace API key' : gemini ? 'Gemini API key' : 'Anthropic API key'} hint="Stored only on this computer in PacketShala-data\ai.json. It is never shown again in full and is not included in backups.">
             <div className="flex gap-2">
               <Input type="password" placeholder={gemini ? 'AQ... or AIza...' : 'sk-ant-...'} value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false} />
               <Button variant="primary" disabled={!key.trim() || busy} onClick={() => save(gemini ? { gemini_key: key.trim() } : { api_key: key.trim() })}>
@@ -281,7 +281,7 @@ function AiCard() {
                 </li>
               </ol>
               <p className="mt-1.5">
-                The free tier allows only a limited number of questions per minute and per day; Google sets and changes the numbers (see your limits in AI Studio). When the limit is reached, NetLab tells you; wait a minute or try the next day. On the free tier Google may use what you send to improve its products, so do not type personal information.
+                The free tier allows only a limited number of questions per minute and per day; Google sets and changes the numbers (see your limits in AI Studio). When the limit is reached, PacketShala tells you; wait a minute or try the next day. On the free tier Google may use what you send to improve its products, so do not type personal information.
               </p>
             </Callout>
           ) : (
@@ -297,7 +297,7 @@ function AiCard() {
                 Rough cost per question: Opus 5.5 a few US cents, Sonnet 5.5 about half of that, Haiku 5.5 well under one cent (longer chats and big networks cost more). Each answer shows the tokens it used.
               </p>
               <p className="mt-1.5">
-                Developers can skip the key: NetLab also uses an <code>ANTHROPIC_API_KEY</code> environment variable or an <code>ant auth login</code> sign-in.
+                Developers can skip the key: PacketShala also uses an <code>ANTHROPIC_API_KEY</code> environment variable or an <code>ant auth login</code> sign-in.
               </p>
             </Callout>
           )}
@@ -324,7 +324,7 @@ function UpdateCard() {
   }, [backendOk]);
 
   const restart = async () => {
-    setBusy('Installing… NetLab will close and open again in a few seconds.');
+    setBusy('Installing… PacketShala will close and open again in a few seconds.');
     await api.applyUpdate();
   };
 
@@ -333,8 +333,8 @@ function UpdateCard() {
     try {
       const r = await api.uploadUpdate(f);
       const q = r.newer
-        ? `Install NetLab ${r.new}? (you have ${r.current})\n\nNetLab will close and start again. Your progress, notes and labs are kept.`
-        : `This file is NetLab ${r.new} and you already have ${r.current}. Install it anyway?`;
+        ? `Install PacketShala ${r.new}? (you have ${r.current})\n\nPacketShala will close and start again. Your progress, notes and labs are kept.`
+        : `This file is PacketShala ${r.new} and you already have ${r.current}. Install it anyway?`;
       if (!confirm(q)) {
         setBusy('');
         return;
@@ -361,10 +361,10 @@ function UpdateCard() {
 
   const updateNow = async () => {
     if (!check) return;
-    if (!confirm(`Download and install NetLab ${check.latest.version}?\n\nNetLab will close and start again. Your progress, notes and labs are kept.`)) return;
+    if (!confirm(`Download and install PacketShala ${check.latest.version}?\n\nPacketShala will close and start again. Your progress, notes and labs are kept.`)) return;
     try {
       let st = await api.downloadUpdate();
-      setBusy(`Downloading NetLab ${check.latest.version}…`);
+      setBusy(`Downloading PacketShala ${check.latest.version}…`);
       while (st.state === 'downloading' || st.state === 'checking') {
         setDl({ done: st.done, total: st.total });
         await new Promise((r) => setTimeout(r, 400));
@@ -404,7 +404,7 @@ function UpdateCard() {
         {checkErr && <Callout tone="bad">Could not check for updates: {checkErr}</Callout>}
         {check && !check.newer && !busy && <Callout tone="ok">You have the latest version (v{check.current}).</Callout>}
         {check && check.newer && !busy && (
-          <Callout tone="info" title={`NetLab ${check.latest.version} is available (you have ${check.current})`}>
+          <Callout tone="info" title={`PacketShala ${check.latest.version} is available (you have ${check.current})`}>
             {check.latest.notes && (
               <div className="mb-2 max-h-48 overflow-auto rounded border border-line bg-panel p-2 text-xs">
                 <Md text={check.latest.notes} />
@@ -437,8 +437,8 @@ function UpdateCard() {
           </Callout>
         )}
         <p className="text-xs text-muted">
-          <b>Check for updates</b> asks GitHub (github.com/{check?.repo ?? 'rishusharma8955/netlab'}) for the newest release; NetLab contacts the internet only when you press it. <b>Update now</b> downloads it, checks that it is a real NetLab update, replaces NetLab.exe and restarts. Without internet, use <b>Install update from file</b> with a downloaded NetLab-Windows.zip. Your progress, notes and saved labs stay in the NetLab-data folder.
-          {!info?.desktop && ' With START.bat, replace the program files with the new version and keep backend/data/netlab.db.'}
+          <b>Check for updates</b> asks GitHub (github.com/{check?.repo ?? 'rishusharma8955/netlab'}) for the newest release; PacketShala contacts the internet only when you press it. <b>Update now</b> downloads it, checks that it is a real PacketShala update, replaces PacketShala.exe and restarts. Without internet, use <b>Install update from file</b> with a downloaded PacketShala-Windows.zip. Your progress, notes and saved labs stay in the PacketShala-data folder.
+          {!info?.desktop && ' With START.bat, replace the program files with the new version and keep backend/data/packetshala.db.'}
         </p>
       </div>
     </Card>

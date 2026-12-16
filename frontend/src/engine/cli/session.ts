@@ -80,10 +80,10 @@ export class Session {
   start(): string {
     const d = this.d;
     if (!d) return '';
-    if (this.isPc) return `${d.name} Command Prompt (NetLab simulated host)\nType "help" for the list of commands.\n`;
+    if (this.isPc) return `${d.name} Command Prompt (PacketShala simulated host)\nType "help" for the list of commands.\n`;
     if (!isIosDevice(d)) return `${d.name} has no command line interface. Configure it in the Config tab.`;
     const out: string[] = [];
-    out.push(`\n${d.name} - NetLab IOS-style CLI (simulated, not Cisco IOS). Press ? for help.\n`);
+    out.push(`\n${d.name} - PacketShala IOS-style CLI (simulated, not Cisco IOS). Press ? for help.\n`);
     if (d.ios!.banner) out.push(d.ios!.banner, '');
     this.loginFlow(this.vty ? d.ios!.lineVty : d.ios!.lineCon);
     return out.join('\n');
@@ -278,12 +278,12 @@ export class Session {
         if (e instanceof CliError) local.push(e.message);
         else local.push(`% Internal simulator error: ${(e as Error).message}`);
       }
-      if (m.cmd.approx) local.push('! NetLab: this command is stored but only approximated by the simulator.');
+      if (m.cmd.approx) local.push('! PacketShala: this command is stored but only approximated by the simulator.');
     } else if (m.kind === 'invalid') {
       if ((this.mode === 'user' || this.mode === 'priv') && m.pos === 0 && !line.includes(' ')) {
         if (this.d.ios!.domainLookup) {
           local.push(`Translating "${line}"...domain server (255.255.255.255)`, '% Unknown command or computer name, or unable to find computer address');
-          local.push('! NetLab tip: "no ip domain-lookup" stops IOS from treating typos as host names.');
+          local.push('! PacketShala tip: "no ip domain-lookup" stops IOS from treating typos as host names.');
         } else local.push('% Unknown command or computer name, or unable to find computer address');
       } else local.push(`${' '.repeat(this.prompt().length + m.pos)}^`, "% Invalid input detected at '^' marker.");
     } else if (m.kind === 'incomplete') local.push('% Incomplete command.');
@@ -418,7 +418,7 @@ export class Session {
     };
     if (proto === 'ssh') {
       if (!user) throw new CliError('% Use: ssh -l <username> <address>');
-      if (line.login !== 'local' && !t.ios!.aaaNewModel) throw new CliError(`% Authentication failed - ${t.name} has no local login configured for SSH\n! NetLab hint: on ${t.name} use "line vty 0 4" + "login local" and create "username ... secret ..."`);
+      if (line.login !== 'local' && !t.ios!.aaaNewModel) throw new CliError(`% Authentication failed - ${t.name} has no local login configured for SSH\n! PacketShala hint: on ${t.name} use "line vty 0 4" + "login local" and create "username ... secret ..."`);
       let tries = 0;
       const ask = () =>
         this.ask('Password: ', true, (pw) => {

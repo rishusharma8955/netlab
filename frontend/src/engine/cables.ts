@@ -1,4 +1,4 @@
-// Cable types and the physical rules NetLab applies to them:
+// Cable types and the physical rules PacketShala applies to them:
 //  - straight-through vs crossover (MDI / MDI-X, Auto-MDIX)
 //  - fibre only on SFP ports
 //  - serial DCE / DTE ends and the clock rate on the DCE end
@@ -16,7 +16,7 @@ export interface CableInfo {
 
 /** Cable choices in the order shown in the simulator. */
 export const CABLE_CHOICES: CableInfo[] = [
-  { id: 'auto', label: 'Automatically choose connection type', short: 'Auto', help: 'NetLab picks free matching ports and the correct cable (straight, crossover, fibre or serial).' },
+  { id: 'auto', label: 'Automatically choose connection type', short: 'Auto', help: 'PacketShala picks free matching ports and the correct cable (straight, crossover, fibre or serial).' },
   { id: 'console', label: 'Console (rollover)', short: 'Console', help: 'PC RS-232 port -> router/switch Console port. Then use the PC\'s Terminal tab to reach the CLI (like PuTTY at 9600 baud).' },
   { id: 'usb-console', label: 'USB console', short: 'USB', help: 'PC USB -> USB console (mini-B) port of newer routers and switches (ISR G2 and later, 2960-X, 3650, Catalyst 9000).' },
   { id: 'copper-straight', label: 'Copper straight-through', short: 'Straight', help: 'Different device kinds: PC/router <-> switch, AP <-> switch.' },

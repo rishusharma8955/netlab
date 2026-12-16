@@ -92,12 +92,12 @@ export function Hot({ ctx, info, children, onClick, label }: { ctx: PanelCtx; in
 
 export function staticPortInfo(spec: PortSpec): PortInfo {
   const rows: [string, string][] = [
-    ['Interface', spec.simulated === false ? 'not simulated in NetLab' : spec.name],
+    ['Interface', spec.simulated === false ? 'not simulated in PacketShala' : spec.name],
     ['Printed label', spec.label ?? spec.name],
     ['Connector', `${spec.connector} · ${spec.speed}`],
   ];
   if (spec.module) rows.push(['Module', `${spec.module} in slot ${spec.slot}`]);
-  if (spec.simulated === false) rows.push(['In NetLab', 'Drawn because the real device has it; it cannot take a cable.']);
+  if (spec.simulated === false) rows.push(['In PacketShala', 'Drawn because the real device has it; it cannot take a cable.']);
   return { spec, led: 'off', status: '', rows };
 }
 
@@ -213,7 +213,7 @@ export function AuxShape({ ctx, x, y, type, label, note }: { ctx: PanelCtx; x: n
         rows: [
           ['Connector', a.name],
           ['Used for', note ?? a.purpose],
-          ['In NetLab', 'Not simulated - drawn so the panel matches the real device.'],
+          ['In PacketShala', 'Not simulated - drawn so the panel matches the real device.'],
         ],
       }}
     >
@@ -234,7 +234,7 @@ export function MgmtPort({ ctx, x, y, name }: { ctx: PanelCtx; x: number; y: num
     ['Used for', isConsole ? 'Out-of-band CLI access. Plug a console cable from a PC, then open the PC Terminal tab (9600 8N1).' : name.startsWith('AUX') ? 'Auxiliary port - remote CLI access through a modem (legacy).' : 'Dedicated management Ethernet port.'],
   ];
   if (isConsole) rows.push(['Cable', plug ? `${usb ? 'USB console' : 'Console (rollover)'} cable from ${plug}` : 'nothing connected']);
-  else rows.push(['In NetLab', 'Not simulated - use the console or a data port.']);
+  else rows.push(['In PacketShala', 'Not simulated - use the console or a data port.']);
   return (
     <Hot ctx={ctx} info={{ title: name, rows }}>
       <rect x={x - 3} y={y - 4} width={28} height={36} fill="transparent" />
@@ -363,8 +363,8 @@ export function ZoomView({ W, H, render, tall, footer }: { W: number; H: number;
   const [Z, setZ] = useState(savedZoom);
   useEffect(() => {
     const on = (e: Event) => setZ((e as CustomEvent<number>).detail);
-    window.addEventListener('netlab-zoom', on);
-    return () => window.removeEventListener('netlab-zoom', on);
+    window.addEventListener('packetshala-zoom', on);
+    return () => window.removeEventListener('packetshala-zoom', on);
   }, []);
   const pick = (z: number) => {
     try {
@@ -372,7 +372,7 @@ export function ZoomView({ W, H, render, tall, footer }: { W: number; H: number;
     } catch {
       /* ignore */
     }
-    window.dispatchEvent(new CustomEvent('netlab-zoom', { detail: z })); // every drawing uses the same level
+    window.dispatchEvent(new CustomEvent('packetshala-zoom', { detail: z })); // every drawing uses the same level
   };
   const lens = Z > 0;
   const LW = 320;

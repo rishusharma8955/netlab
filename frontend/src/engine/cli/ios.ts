@@ -1,4 +1,4 @@
-// Cisco IOS-style command set for NetLab devices.
+// Cisco IOS-style command set for PacketShala devices.
 // Every command reads/writes the structured configuration model; nothing here
 // is a canned text response. Commands marked approx:true are accepted and
 // stored but their behaviour is only partially simulated.
@@ -130,7 +130,7 @@ cmd('priv', 'copy running-config tftp:', (c) => {
     const def = `${c.d.name.toLowerCase()}-confg`;
     c.s.ask(`Destination filename [${def}]? `, false, (fname) => {
       const r = tftpPut(c.topo, c.d.id, host.trim(), fname.trim() || def, runningConfig(c.d));
-      return r.ok ? `Writing running-config...!!\n[OK - ${runningConfig(c.d).length} bytes]` : `%Error opening tftp://${host.trim()}/${fname.trim() || def} (Timed out)\n! NetLab hint: ${r.reason}`;
+      return r.ok ? `Writing running-config...!!\n[OK - ${runningConfig(c.d).length} bytes]` : `%Error opening tftp://${host.trim()}/${fname.trim() || def} (Timed out)\n! PacketShala hint: ${r.reason}`;
     });
     return '';
   });
@@ -152,7 +152,7 @@ cmd('priv', 'reload', (c) => {
       if (x.trim().toLowerCase().startsWith('n')) return '';
       restoreStartup(c.topo, c.d, false);
       c.s.afterReload();
-      return `\n%SYS-5-RELOAD: Reload requested by console.\n\nSystem Bootstrap, Version 15.1 (NetLab)\n...\nPress RETURN to get started!\n${c.d.startup ? '' : '\n--- System Configuration Dialog ---\n(no startup-config - device starts with default configuration)'}`;
+      return `\n%SYS-5-RELOAD: Reload requested by console.\n\nSystem Bootstrap, Version 15.1 (PacketShala)\n...\nPress RETURN to get started!\n${c.d.startup ? '' : '\n--- System Configuration Dialog ---\n(no startup-config - device starts with default configuration)'}`;
     });
     return '';
   };
@@ -187,8 +187,8 @@ cmd('priv', 'clear port-security sticky', (c) => {
   for (const i of c.d.interfaces) if (i.portSecurity) i.portSecurity.macs = [];
   bump(c);
 }, { devs: SW });
-cmd('priv', 'clock set <rest:t>', (c) => c.out.push('% NetLab: the device clock follows your computer clock (clock set is approximated)'), { approx: true });
-cmd(EXEC, 'debug <rest:x>', (c) => c.out.push('% NetLab: debug output is not simulated. Use the Packet Flow panel to see packets hop by hop.'), { approx: true });
+cmd('priv', 'clock set <rest:t>', (c) => c.out.push('% PacketShala: the device clock follows your computer clock (clock set is approximated)'), { approx: true });
+cmd(EXEC, 'debug <rest:x>', (c) => c.out.push('% PacketShala: debug output is not simulated. Use the Packet Flow panel to see packets hop by hop.'), { approx: true });
 cmd(EXEC, 'undebug all', () => {});
 
 // ---------------------------------------------------------------------------
@@ -220,11 +220,11 @@ cmd(EXEC, 'show interfaces <if:if>', (c, a) => {
 cmd(EXEC, 'show controllers <if:if>', (c, a) => {
   const i = findIface(c.d, str(a, 'if'));
   if (!i) return void c.out.push('% Invalid input detected (interface does not exist)');
-  if (i.kind !== 'serial') return void c.out.push(`Interface ${i.name}\nHardware is Ethernet, address is ${i.mac}\n(NetLab: "show controllers" is mainly used on serial interfaces to see the DCE/DTE cable end)`);
+  if (i.kind !== 'serial') return void c.out.push(`Interface ${i.name}\nHardware is Ethernet, address is ${i.mac}\n(PacketShala: "show controllers" is mainly used on serial interfaces to see the DCE/DTE cable end)`);
   const l = c.topo.links.find((x) => (x.a.device === c.d.id && x.a.iface === i.name) || (x.b.device === c.d.id && x.b.iface === i.name));
-  const L = [`Interface ${i.name}`, 'Hardware is PowerQUICC MPC860 (NetLab simulated)'];
+  const L = [`Interface ${i.name}`, 'Hardware is PowerQUICC MPC860 (PacketShala simulated)'];
   if (!l) L.push('No serial cable attached');
-  else if (!l.dce) L.push(`V.35 cable attached (end not specified - older NetLab link)${i.clockRate ? `, clock rate ${i.clockRate}` : ''}`);
+  else if (!l.dce) L.push(`V.35 cable attached (end not specified - older PacketShala link)${i.clockRate ? `, clock rate ${i.clockRate}` : ''}`);
   else if (l.dce === c.d.id) L.push(i.clockRate ? `DCE V.35, clock rate ${i.clockRate}` : 'DCE V.35, no clock  <-- configure "clock rate 64000" on this interface');
   else L.push('DTE V.35 TX and RX clocks detected');
   c.out.push(L.join('\n'));
@@ -286,7 +286,7 @@ cmd(EXEC, 'show logging', (c) => {
 cmd(EXEC, 'show standby brief', (c) => c.out.push(S.showStandby(c.topo, c.d)), { devs: RT });
 cmd(EXEC, 'show standby', (c) => c.out.push(S.showStandby(c.topo, c.d)), { devs: RT });
 cmd(EXEC, 'show users', (c) => c.out.push('    Line       User       Host(s)              Idle       Location', `*  0 con 0                idle                 00:00:00`));
-cmd(EXEC, 'show flash:', (c) => c.out.push('Directory of flash:/', '    1  -rw-    33591768          <no date>  netlab-universalk9.bin', '', '64016384 bytes total (30424616 bytes free)'));
+cmd(EXEC, 'show flash:', (c) => c.out.push('Directory of flash:/', '    1  -rw-    33591768          <no date>  packetshala-universalk9.bin', '', '64016384 bytes total (30424616 bytes free)'));
 cmd(EXEC, 'show snmp community', (c) => c.out.push(...ios(c).snmpCommunities.map((s) => `Community name: ${s.name}\nCommunity Index: ${s.name}\nstorage-type: nonvolatile  active  access: ${s.mode === 'RO' ? 'read-only' : 'read-write'}\n`)));
 cmd(EXEC, 'show vtp status', (c) => c.out.push(`VTP Version                     : 2`, `VTP Operating Mode              : ${ios(c).vtpMode ?? 'Server'}`, `VTP Domain Name                 : ${ios(c).vtpDomain ?? ''}`, `Number of existing VLANs        : ${Object.keys(ios(c).vlans).length + 4}`, '(VTP propagation is not simulated)'), { devs: SW, approx: true });
 
@@ -400,7 +400,7 @@ cmd('config', 'banner motd <rest:text>', (c, a) => {
 cmd('config', 'no banner motd', (c) => void (ios(c).banner = undefined));
 cmd('config', 'aaa new-model', (c) => {
   ios(c).aaaNewModel = true;
-  c.out.push('% NetLab: AAA is stored; login uses the local username database (AAA method lists are approximated).');
+  c.out.push('% PacketShala: AAA is stored; login uses the local username database (AAA method lists are approximated).');
 }, { approx: true });
 cmd('config', 'no aaa new-model', (c) => void (ios(c).aaaNewModel = false));
 cmd('config', 'aaa authentication login default local', (c) => {
@@ -493,7 +493,7 @@ cmd('config', 'ip routing', (c) => {
   bump(c);
 }, { devs: 'l3switch,router,firewall' });
 cmd('config', 'no ip routing', (c) => {
-  if (c.d.type !== 'l3switch') return void c.out.push('% NetLab: routers always route (no ip routing is only simulated on L3 switches)');
+  if (c.d.type !== 'l3switch') return void c.out.push('% PacketShala: routers always route (no ip routing is only simulated on L3 switches)');
   ios(c).ipRouting = false;
   bump(c);
 }, { devs: 'l3switch,router,firewall' });
@@ -544,7 +544,7 @@ cmd('config', 'router ospf <num:pid:1-65535>', (c, a) => {
   const pid = Number(a.pid);
   const o = ios(c);
   if (!o.ospf.find((p) => p.pid === pid)) {
-    if (o.ospf.length) c.out.push(`% NetLab simulates one OSPF process per device; process ${o.ospf[0].pid} is used.`);
+    if (o.ospf.length) c.out.push(`% PacketShala simulates one OSPF process per device; process ${o.ospf[0].pid} is used.`);
     else o.ospf.push({ pid, networks: [], passive: [] });
   }
   c.s.ospfPid = o.ospf.find((p) => p.pid === pid)?.pid ?? o.ospf[0].pid;
@@ -555,8 +555,8 @@ cmd('config', 'no router ospf <num:pid:1-65535>', (c, a) => {
   ios(c).ospf = ios(c).ospf.filter((p) => p.pid !== Number(a.pid));
   bump(c);
 }, { devs: RT });
-cmd('config', 'router {rip|bgp}:p <rest:x>', (c, a) => c.out.push(`% NetLab: ${str(a, 'p').toUpperCase()} is not part of the CCNA 200-301 blueprint and is not simulated. Use OSPF or static routes.`), { devs: RT });
-cmd('config', 'router rip', (c) => c.out.push('% NetLab: RIP is not part of the CCNA 200-301 blueprint and is not simulated. Use OSPF or static routes.'), { devs: RT });
+cmd('config', 'router {rip|bgp}:p <rest:x>', (c, a) => c.out.push(`% PacketShala: ${str(a, 'p').toUpperCase()} is not part of the CCNA 200-301 blueprint and is not simulated. Use OSPF or static routes.`), { devs: RT });
+cmd('config', 'router rip', (c) => c.out.push('% PacketShala: RIP is not part of the CCNA 200-301 blueprint and is not simulated. Use OSPF or static routes.'), { devs: RT });
 const proc = (c: CliCtx) => ios(c).ospf.find((p) => p.pid === c.s.ospfPid) || ios(c).ospf[0];
 cmd('router', 'network <ip:ip> <ip:wild> area <num:area:0-4294967295>', (c, a) => {
   const p = proc(c);
@@ -577,7 +577,7 @@ cmd('router', 'no network <ip:ip> <ip:wild> area <num:area:0-4294967295>', (c, a
 cmd('router', 'router-id <ip:rid>', (c, a) => {
   const hadRid = !!getState(c.topo).ospf.get(c.d.id)?.rid;
   proc(c).routerId = str(a, 'rid');
-  if (hadRid) c.out.push('% OSPF: Reload or use "clear ip ospf process" command, for this to take effect', '  (NetLab applies the new router-id immediately)');
+  if (hadRid) c.out.push('% OSPF: Reload or use "clear ip ospf process" command, for this to take effect', '  (PacketShala applies the new router-id immediately)');
   bump(c);
 });
 cmd('router', 'no router-id', (c) => {
@@ -813,7 +813,7 @@ cmd('config', 'no ip nat pool <word:n>', (c, a) => {
 
 // STP
 cmd('config', 'spanning-tree mode {pvst|rapid-pvst|mst}:m', (c, a) => {
-  if (str(a, 'm') === 'mst') return void c.out.push('% NetLab: MST is not simulated; use pvst or rapid-pvst.');
+  if (str(a, 'm') === 'mst') return void c.out.push('% PacketShala: MST is not simulated; use pvst or rapid-pvst.');
   ios(c).stpMode = str(a, 'm') as 'pvst';
   bump(c);
 }, { devs: SW });
@@ -929,7 +929,7 @@ cmd(IFM, 'no ip address', (c) => {
 });
 cmd(IFM, 'ip address dhcp', (c) => {
   for (const i of ifaces(c)) i.dhcpClient = true;
-  c.out.push('% NetLab: "ip address dhcp" is stored; router DHCP clients are not simulated - use a static address.');
+  c.out.push('% PacketShala: "ip address dhcp" is stored; router DHCP clients are not simulated - use a static address.');
 }, { approx: true });
 
 // switchport
@@ -974,7 +974,7 @@ cmd(IFM, 'switchport voice vlan <num:v:1-4094>', (c, a) => {
 cmd(IFM, 'switchport trunk native vlan <num:v:1-4094>', (c, a) => swSet(c, (i) => (i.nativeVlan = Number(a.v))), { devs: SW });
 cmd(IFM, 'no switchport trunk native vlan', (c) => swSet(c, (i) => (i.nativeVlan = 1)), { devs: SW });
 cmd(IFM, 'switchport trunk encapsulation {dot1q|isl|negotiate}:e', (c, a) => {
-  if (str(a, 'e') !== 'dot1q') c.out.push('% NetLab: only 802.1Q trunking is simulated (ISL is obsolete).');
+  if (str(a, 'e') !== 'dot1q') c.out.push('% PacketShala: only 802.1Q trunking is simulated (ISL is obsolete).');
 }, { devs: SW });
 cmd(IFM, 'switchport trunk allowed vlan <vlist:v>', (c, a) => swSet(c, (i) => (i.allowedVlans = vlanListToString(parseVlanList(str(a, 'v'))!))), { devs: SW });
 cmd(IFM, 'switchport trunk allowed vlan {all|none}:v', (c, a) => swSet(c, (i) => (i.allowedVlans = str(a, 'v'))), { devs: SW });
@@ -1029,7 +1029,7 @@ const ps = (i: Iface) => (i.portSecurity = i.portSecurity || { enabled: false, m
 cmd(IFM, 'switchport port-security', (c) => {
   for (const i of swIfaces(c)) {
     if ((i.swMode || 'dynamic auto').startsWith('dynamic')) return void c.out.push(`Command rejected: ${i.name} is a dynamic port.`);
-    if (i.swMode === 'trunk') return void c.out.push(`Command rejected: ${i.name} is a trunk port (NetLab simulates port-security on access ports).`);
+    if (i.swMode === 'trunk') return void c.out.push(`Command rejected: ${i.name} is a trunk port (PacketShala simulates port-security on access ports).`);
     ps(i).enabled = true;
   }
   bump(c);
@@ -1156,7 +1156,7 @@ cmd(IFM, 'no ip helper-address [<ip:h>]', (c, a) => {
 });
 cmd(IFM, 'ip access-group <word:acl> {in|out}:dir', (c, a) => {
   for (const i of ifaces(c)) {
-    if (isL2Port(c, i)) return void c.out.push('% NetLab: port ACLs on layer-2 ports are not simulated - apply the ACL to a routed interface or SVI.');
+    if (isL2Port(c, i)) return void c.out.push('% PacketShala: port ACLs on layer-2 ports are not simulated - apply the ACL to a routed interface or SVI.');
     if (str(a, 'dir') === 'in') i.aclIn = str(a, 'acl');
     else i.aclOut = str(a, 'acl');
   }
@@ -1236,7 +1236,7 @@ cmd(IFM, 'speed {10|100|1000|auto}:s', (c, a) => {
 }, { approx: true });
 cmd(IFM, 'duplex {half|full|auto}:s', (c, a) => {
   for (const i of ifaces(c)) i.duplexSetting = str(a, 's');
-  if (str(a, 's') === 'half') c.out.push('% NetLab: duplex is stored; half/full duplex mismatch effects (late collisions) are not simulated.');
+  if (str(a, 's') === 'half') c.out.push('% PacketShala: duplex is stored; half/full duplex mismatch effects (late collisions) are not simulated.');
 }, { approx: true });
 cmd(IFM, 'clock rate <num:r:300-8000000>', (c, a) => {
   for (const i of ifaces(c)) {
@@ -1340,7 +1340,7 @@ function resolveHost(c: CliCtx, host: string): string | null {
   const r = dnsResolve(c.topo, c.d.id, host);
   if (!r.ok) {
     c.out.push(`Translating "${host}"${r.server ? `...domain server (${r.server})` : ''}`, `% Unrecognized host or address, or protocol not running.`);
-    if (r.reason) c.out.push(`! NetLab hint: ${r.reason}`);
+    if (r.reason) c.out.push(`! PacketShala hint: ${r.reason}`);
     return null;
   }
   c.out.push(`Translating "${host}"...domain server (${r.server}) [OK]`);
@@ -1362,8 +1362,8 @@ function doPing(c: CliCtx, host: string, count: number, source?: string) {
   c.out.push(r.results.join(''));
   const okN = r.results.filter((x) => x === '!').length;
   c.out.push(`Success rate is ${Math.round((okN / count) * 100)} percent (${okN}/${count})${okN ? ', round-trip min/avg/max = 0/1/4 ms' : ''}`);
-  if (!r.ok && r.reason) c.out.push(`! NetLab hint: ${r.reason}`);
-  else if (r.results[0] === '.' && okN) c.out.push('! NetLab note: the first packet was lost while ARP resolved the next-hop MAC address (normal Cisco behaviour).');
+  if (!r.ok && r.reason) c.out.push(`! PacketShala hint: ${r.reason}`);
+  else if (r.results[0] === '.' && okN) c.out.push('! PacketShala note: the first packet was lost while ARP resolved the next-hop MAC address (normal Cisco behaviour).');
   c.s.lastSim = { title: `ping ${ip} from ${c.d.name}`, steps: r.steps, ok: r.ok };
 }
 
@@ -1381,7 +1381,7 @@ export function vtyCheck(topo: Topology, fromId: string, host: string, proto: 's
   const r = appRequest(topo, fromId, host, 'tcp', proto === 'ssh' ? 22 : 23, proto === 'ssh' ? 'SSH' : 'Telnet');
   if (!r.ok || !r.device) {
     const refused = r.device ? true : false;
-    return { ok: false, msg: `% Connection ${refused ? 'refused by remote host' : 'timed out; remote host not responding'}\n! NetLab hint: ${r.reason}` };
+    return { ok: false, msg: `% Connection ${refused ? 'refused by remote host' : 'timed out; remote host not responding'}\n! PacketShala hint: ${r.reason}` };
   }
   const t = r.device;
   if (!t.ios) return { ok: false, msg: '% Connection refused by remote host' };
@@ -1390,7 +1390,7 @@ export function vtyCheck(topo: Topology, fromId: string, host: string, proto: 's
     const acl = t.ios.acls[ac];
     const hit = acl.entries.find((e) => e.remark === undefined && ((ipToInt(r.srcSeen!) & ~ipToInt(e.srcWild)) >>> 0) === ((ipToInt(e.src) & ~ipToInt(e.srcWild)) >>> 0));
     if (hit) hit.hits++;
-    if (!hit || hit.action === 'deny') return { ok: false, msg: `% Connection refused by remote host\n! NetLab hint: access-class ${ac} on ${t.name}'s VTY lines denies source ${r.srcSeen}` };
+    if (!hit || hit.action === 'deny') return { ok: false, msg: `% Connection refused by remote host\n! PacketShala hint: access-class ${ac} on ${t.name}'s VTY lines denies source ${r.srcSeen}` };
   }
   return { ok: true, target: t, srcSeen: r.srcSeen };
 }

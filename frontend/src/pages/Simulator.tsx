@@ -305,7 +305,7 @@ function Palette() {
                   draggable={!locked}
                   disabled={locked}
                   onDragStart={(e) => {
-                    e.dataTransfer.setData('application/netlab-device', t);
+                    e.dataTransfer.setData('application/packetshala-device', t);
                     e.dataTransfer.effectAllowed = 'move';
                   }}
                   onClick={(e) => {
@@ -503,7 +503,7 @@ function Toolbar({ onFlow, flowOpen }: { onFlow: () => void; flowOpen: boolean }
       <Button size="sm" onClick={() => (setName(projectName + ' copy'), setSaveAs(true))} title="Save as a new project">
         <SaveAll size={14} /> Save as
       </Button>
-      <Button size="sm" onClick={() => download(`${projectName.replace(/[^\w-]+/g, '_')}.netlab.json`, JSON.stringify({ app: 'NetLab', type: 'topology', name: projectName, topology: topo }, null, 1))} title="Export to a .json file">
+      <Button size="sm" onClick={() => download(`${projectName.replace(/[^\w-]+/g, '_')}.packetshala.json`, JSON.stringify({ app: 'PacketShala', type: 'topology', name: projectName, topology: topo }, null, 1))} title="Export to a .json file">
         <Download size={14} /> Export
       </Button>
       <Button size="sm" onClick={() => fileRef.current?.click()} title="Import a .json file">
@@ -521,7 +521,7 @@ function Toolbar({ onFlow, flowOpen }: { onFlow: () => void; flowOpen: boolean }
           try {
             const j = JSON.parse(await f.text());
             const t = j.topology ?? j;
-            if (!validateTopology(t)) throw new Error('not a NetLab topology file');
+            if (!validateTopology(t)) throw new Error('not a PacketShala topology file');
             clearTerminalBuffers();
             load(t, { projectId: null, projectName: j.name || f.name.replace(/\.json$/, ''), mission: null });
             toast('Topology imported', 'ok');

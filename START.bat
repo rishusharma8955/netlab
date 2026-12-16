@@ -1,23 +1,23 @@
 @echo off
 setlocal EnableExtensions
-title NetLab - CCNA Practice and Simulation
+title PacketShala - CCNA Practice and Simulation
 cd /d "%~dp0"
-if "%NETLAB_PORT%"=="" set NETLAB_PORT=8000
-set URL=http://127.0.0.1:%NETLAB_PORT%
+if "%PACKETSHALA_PORT%"=="" set PACKETSHALA_PORT=8000
+set URL=http://127.0.0.1:%PACKETSHALA_PORT%
 
 echo ============================================================
-echo   NetLab - CCNA Networking Practice ^& Simulation Platform
+echo   PacketShala - CCNA Networking Practice ^& Simulation Platform
 echo ============================================================
 echo.
 
-rem ---- 1. Is NetLab already running? Then just open the browser.
-netstat -ano | findstr /R /C:":%NETLAB_PORT% .*LISTENING" >nul 2>&1
+rem ---- 1. Is PacketShala already running? Then just open the browser.
+netstat -ano | findstr /R /C:":%PACKETSHALA_PORT% .*LISTENING" >nul 2>&1
 if not errorlevel 1 (
-  echo Port %NETLAB_PORT% is already in use - NetLab is probably running already.
+  echo Port %PACKETSHALA_PORT% is already in use - PacketShala is probably running already.
   echo Opening %URL% ...
   start "" "%URL%"
-  echo If the page does not load, another program uses port %NETLAB_PORT%.
-  echo Close it, or run:  set NETLAB_PORT=8010 ^& START.bat
+  echo If the page does not load, another program uses port %PACKETSHALA_PORT%.
+  echo Close it, or run:  set PACKETSHALA_PORT=8010 ^& START.bat
   timeout /t 8 >nul
   exit /b 0
 )
@@ -73,11 +73,11 @@ rem ---- 5. Open the browser shortly after the server starts
 start "" /min cmd /c "timeout /t 3 /nobreak >nul & start "" "%URL%""
 
 echo.
-echo NetLab is running at %URL%
-echo Your data is stored in backend\data\netlab.db
-echo Keep this window open while you practice. Close it (or press Ctrl+C) to stop NetLab.
+echo PacketShala is running at %URL%
+echo Your data is stored in backend\data\packetshala.db
+echo Keep this window open while you practice. Close it (or press Ctrl+C) to stop PacketShala.
 echo.
-"backend\.venv\Scripts\python.exe" -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port %NETLAB_PORT% --log-level warning
+"backend\.venv\Scripts\python.exe" -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port %PACKETSHALA_PORT% --log-level warning
 echo.
-echo NetLab has stopped.
+echo PacketShala has stopped.
 pause

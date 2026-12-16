@@ -49,7 +49,7 @@ export function QuizPage() {
 
   return (
     <div className="mx-auto max-w-6xl p-6">
-      <PageHeader title="Quiz & Mock Exams" subtitle={`${QUIZ_BANK.length} original practice questions written for NetLab (not real Cisco exam questions), plus hands-on practical exams graded in the simulator.`} />
+      <PageHeader title="Quiz & Mock Exams" subtitle={`${QUIZ_BANK.length} original practice questions written for PacketShala (not real Cisco exam questions), plus hands-on practical exams graded in the simulator.`} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Topic-wise practice">
           <div className="space-y-2">

@@ -1,4 +1,4 @@
-"""NetLab backend - FastAPI application.
+"""PacketShala backend - FastAPI application.
 
 Serves the REST API under /api and the built React frontend (frontend/dist)
 for every other path, so the whole app runs from one local server:
@@ -22,9 +22,9 @@ from pydantic import BaseModel, Field
 
 from . import db
 
-APP_VERSION = "1.6.3"
-# NETLAB_DIST is set by the Windows NetLab.exe launcher (files bundled inside the EXE)
-FRONTEND_DIST = Path(os.environ.get("NETLAB_DIST") or Path(__file__).resolve().parents[2] / "frontend" / "dist")
+APP_VERSION = "1.7.0"
+# PACKETSHALA_DIST is set by the Windows PacketShala.exe launcher (files bundled inside the EXE)
+FRONTEND_DIST = Path(os.environ.get("PACKETSHALA_DIST") or Path(__file__).resolve().parents[2] / "frontend" / "dist")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -32,7 +32,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="NetLab API", version=APP_VERSION, lifespan=lifespan)
+app = FastAPI(title="PacketShala API", version=APP_VERSION, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -355,17 +355,17 @@ def delete_note(nid: int) -> dict[str, Any]:
 # ---- backup / reset --------------------------------------------------------
 @app.get("/api/backup")
 def export_backup() -> JSONResponse:
-    out: dict[str, Any] = {"app": "NetLab", "version": APP_VERSION, "exported": date.today().isoformat(), "tables": {}}
+    out: dict[str, Any] = {"app": "PacketShala", "version": APP_VERSION, "exported": date.today().isoformat(), "tables": {}}
     with db.connect() as con:
         for t in db.TABLES:
             out["tables"][t] = db.rows(con, f"SELECT * FROM {t}")
-    return JSONResponse(out, headers={"Content-Disposition": f'attachment; filename="netlab-backup-{date.today().isoformat()}.json"'})
+    return JSONResponse(out, headers={"Content-Disposition": f'attachment; filename="packetshala-backup-{date.today().isoformat()}.json"'})
 
 
 @app.post("/api/backup/import")
 def import_backup(body: dict[str, Any]) -> dict[str, Any]:
-    if body.get("app") != "NetLab" or not isinstance(body.get("tables"), dict):
-        raise HTTPException(400, "This file is not a NetLab backup")
+    if body.get("app") not in ("PacketShala", "NetLab") or not isinstance(body.get("tables"), dict):
+        raise HTTPException(400, "This file is not a PacketShala backup")
     counts = {}
     with db.connect() as con:
         for t in db.TABLES:

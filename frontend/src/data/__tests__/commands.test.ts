@@ -7,7 +7,7 @@ const ERR = /^% ?(Invalid|Incomplete|Ambiguous|Unknown|Unrecognized)/;
 const switchCats = ['Switching', 'STP & EtherChannel'];
 const switchCmds = /switchport|port-security|dhcp snooping|arp inspection|show interfaces status|spanning|channel/;
 
-it('every reference example runs in NetLab', () => {
+it('every reference example runs in PacketShala', () => {
   const bad: string[] = [];
   for (const r of COMMAND_REF) {
     const sw = switchCats.includes(r.category) || switchCmds.test(r.cmd);

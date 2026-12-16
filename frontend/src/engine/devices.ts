@@ -88,7 +88,7 @@ export function defaultServices(): ServerServices {
     http: {
       enabled: true,
       https: true,
-      page: '<h1>NetLab Web Server</h1><p>It works! This page is served by a simulated HTTP service.</p>',
+      page: '<h1>PacketShala Web Server</h1><p>It works! This page is served by a simulated HTTP service.</p>',
     },
     ftp: { enabled: false, users: [{ name: 'cisco', password: 'cisco' }] },
     tftp: { enabled: false, files: [] },
@@ -217,13 +217,13 @@ export function createDevice(topo: Topology, type: DeviceType, opts: { id?: stri
     d.firewall = { rules: [] };
   }
   if (type === 'ap') {
-    d.ssids = [{ ssid: 'NetLab-WiFi', security: 'wpa2-psk', password: 'netlab123', vlan: 1 }];
+    d.ssids = [{ ssid: 'PacketShala-WiFi', security: 'wpa2-psk', password: 'packetshala123', vlan: 1 }];
     d.apNativeVlan = 1;
   }
   if (type === 'wrouter') {
     d.ios = defaultIos(type);
     d.ios.ipRouting = true;
-    d.ssids = [{ ssid: 'Home-WiFi', security: 'wpa2-psk', password: 'netlab123', vlan: 1 }];
+    d.ssids = [{ ssid: 'Home-WiFi', security: 'wpa2-psk', password: 'packetshala123', vlan: 1 }];
     d.wrouter = {
       wanMode: 'static',
       lanIp: '192.168.0.1',

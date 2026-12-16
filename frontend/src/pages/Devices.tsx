@@ -51,7 +51,7 @@ export function DevicesPage() {
       ) : devs.length === 0 ? (
         <div className="space-y-4">
           <Empty>The workspace is empty. Build a topology in the Network Simulator or start a lab, then configure the devices here.</Empty>
-          <Card title="Device types available in NetLab">
+          <Card title="Device types available in PacketShala">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {DEVICE_TEMPLATES.map((t) => (
                 <div key={t.type} className="flex gap-3 rounded-md border border-line p-3">

@@ -674,7 +674,7 @@ S*    0.0.0.0/0 [1/0] via 10.0.12.2`,
     ],
     steps: [
       'From PC1: `ssh -l admin 192.168.1.1` - connection refused (SSH not configured).',
-      'R1: `ip domain-name netlab.local`, `crypto key generate rsa modulus 1024`.',
+      'R1: `ip domain-name packetshala.local`, `crypto key generate rsa modulus 1024`.',
       '`ip ssh version 2`, `username admin privilege 15 secret Cisco123`.',
       '`line vty 0 4`, `login local`, `transport input ssh`.',
       'From PC1: `ssh -l admin 192.168.1.1`, password Cisco123. You land in privileged mode (privilege 15). Type `exit` to close.',
@@ -683,7 +683,7 @@ S*    0.0.0.0/0 [1/0] via 10.0.12.2`,
     config: [
       {
         device: 'R1',
-        commands: `ip domain-name netlab.local
+        commands: `ip domain-name packetshala.local
 crypto key generate rsa modulus 1024
 ip ssh version 2
 username admin privilege 15 secret Cisco123

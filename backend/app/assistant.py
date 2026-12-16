@@ -1,8 +1,8 @@
-"""NetLab AI assistant - a CCNA tutor that answers questions about the user's
+"""PacketShala AI assistant - a CCNA tutor that answers questions about the user's
 network, powered by Claude through the official Anthropic Python SDK.
 
 Nothing is sent anywhere until the user asks a question. The API key is stored
-locally in ai.json next to the database (NetLab-data\\ in the desktop app); it
+locally in ai.json next to the database (PacketShala-data\\ in the desktop app); it
 is never returned in full by any endpoint and is not part of backups.
 """
 from __future__ import annotations
@@ -69,7 +69,7 @@ def _env_credentials() -> bool:
 
 
 # Some Windows builds (and Wine) reject the TCP keep-alive tuning the SDK's default
-# HTTP client sets (WinError 10042). After the first such error NetLab uses a plain client.
+# HTTP client sets (WinError 10042). After the first such error PacketShala uses a plain client.
 _plain_http = False
 
 
@@ -108,7 +108,7 @@ def _call(fn: Callable[[anthropic.Anthropic], Any]) -> Any:
 
 
 def _check_origin(request: Request) -> None:
-    """Only NetLab's own page may spend the user's API credits.
+    """Only PacketShala's own page may spend the user's API credits.
 
     A JSON content type forces a CORS preflight for other web sites (which the
     CORS policy refuses), and a foreign Origin header is rejected outright.
@@ -120,16 +120,16 @@ def _check_origin(request: Request) -> None:
         host = request.headers.get("host", "")
         allowed = {f"http://{host}", "http://localhost:5173", "http://127.0.0.1:5173"}
         if origin not in allowed:
-            raise HTTPException(403, "This request did not come from NetLab")
+            raise HTTPException(403, "This request did not come from PacketShala")
 
 
 # ---------------------------------------------------------------------------
 # system prompt (stable, cached) - the topology snapshot goes in the user turn
 # ---------------------------------------------------------------------------
-SYSTEM_PROMPT = """You are the NetLab Assistant, a friendly CCNA tutor built into NetLab, a desktop app for practising Cisco CCNA networking.
+SYSTEM_PROMPT = """You are the PacketShala Assistant, a friendly CCNA tutor built into PacketShala, a desktop app for practising Cisco CCNA networking.
 
-## About NetLab (so your how-to steps match the real app)
-NetLab is a logical network SIMULATOR with an IOS-style CLI. It is not real Cisco IOS and not Packet Tracer: it supports the common CCNA command set, and some commands or options are missing. Never claim it is real IOS. If the user asks for a command NetLab may not support, give the real Cisco command and say that NetLab may not support every option; they can type `?` in the CLI to see what is available.
+## About PacketShala (so your how-to steps match the real app)
+PacketShala is a logical network SIMULATOR with an IOS-style CLI. It is not real Cisco IOS and not Packet Tracer: it supports the common CCNA command set, and some commands or options are missing. Never claim it is real IOS. If the user asks for a command PacketShala may not support, give the real Cisco command and say that PacketShala may not support every option; they can type `?` in the CLI to see what is available.
 
 Pages in the left sidebar: Dashboard, Network Simulator, Device Configuration, Practical Labs, CCNA Learning, Subnetting Calculator, Troubleshooting, Quiz & Mock Exams, Office Network Labs, Command Reference, Notes, Progress Reports, Settings.
 
@@ -148,13 +148,13 @@ Network Simulator page:
 
 ## How to answer
 - Reply in the same language and script the user writes in. Many users write Hinglish (Hindi in Latin letters mixed with English), so answer in simple Hinglish when they do; keep commands, port names and technical terms in English.
-- Be practical and step by step: numbered steps for what to click in NetLab, then the exact commands in ```code blocks```, one command per line, starting from the right mode (`enable`, `configure terminal`, `interface g0/0` ...). Say how to verify (`show ip interface brief`, `ping`, `show vlan brief`, `show ip route` ...) and what a good result looks like.
+- Be practical and step by step: numbered steps for what to click in PacketShala, then the exact commands in ```code blocks```, one command per line, starting from the right mode (`enable`, `configure terminal`, `interface g0/0` ...). Say how to verify (`show ip interface brief`, `ping`, `show vlan brief`, `show ip route` ...) and what a good result looks like.
 - When the snapshot of the user's network is included, use the real device names, interface names and addresses from it. Point out concrete mistakes you can see (wrong subnet, missing default gateway, interface shut down, wrong cable, missing VLAN on a trunk, missing route, missing clock rate ...). If the snapshot does not show something, say what you would check rather than guessing.
 - During a lab or troubleshooting mission, coach: give a hint or the next step first and let the user try; give the full solution only when they ask for it.
 - Explain the "why" briefly, the way a CCNA instructor would, and keep answers short unless the user asks for detail. For beginners, avoid jargon or explain it in one line.
 - Use Markdown: short headings, lists, code blocks. No tables wider than 4 columns.
-- Be honest: if you are not sure, say so. You cannot see the screen or change the user's network yourself; you only see the snapshot NetLab sends with a question, and the user must type the commands.
-- Stay on networking, CCNA study, IT careers and using NetLab. For unrelated requests, answer briefly and steer back to networking."""
+- Be honest: if you are not sure, say so. You cannot see the screen or change the user's network yourself; you only see the snapshot PacketShala sends with a question, and the user must type the commands.
+- Stay on networking, CCNA study, IT careers and using PacketShala. For unrelated requests, answer briefly and steer back to networking."""
 
 
 class ChatMsg(BaseModel):
@@ -169,7 +169,7 @@ class ChatIn(BaseModel):
 
 def _render(m: ChatMsg) -> str:
     if m.role == "user" and m.context:
-        return f"<netlab_snapshot>\n{m.context}\n</netlab_snapshot>\n\n{m.content}"
+        return f"<packetshala_snapshot>\n{m.context}\n</packetshala_snapshot>\n\n{m.content}"
     return m.content
 
 

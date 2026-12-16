@@ -8,7 +8,7 @@ import { fmt6, isIp6, parse6, parseCidr6 } from '../ip6';
 import { getState6, hostNic6 } from '../compute6';
 import { ping6, traceroute6 } from '../sim6';
 
-const HELP = `Available commands (NetLab simulated host):
+const HELP = `Available commands (PacketShala simulated host):
   ipconfig [/all]          Show IP configuration
   ipconfig /renew          Request an address from DHCP
   ipconfig /release        Release the DHCP address
@@ -50,7 +50,7 @@ function run(s: Session, line: string, out: string[]): string | void {
     const gw = s6.gw.get(d.id);
     if (list.length) out.push(`   IPv6 Default Gateway. . . . . . . : ${gw && gw.iface === ifn ? fmt6(gw.ip, false) + (gw.from === 'ra' ? '%' + (d.interfaces.findIndex((x) => x.name === ifn) + 11) : '') : ''}`);
     const why = s6.slaacFail.get(d.id);
-    if (why && d.host?.ipv6Mode === 'auto' && hostNic6(d)?.name === ifn) out.push(`   ! NetLab hint: SLAAC got no IPv6 prefix - ${why}`);
+    if (why && d.host?.ipv6Mode === 'auto' && hostNic6(d)?.name === ifn) out.push(`   ! PacketShala hint: SLAAC got no IPv6 prefix - ${why}`);
     return list.length > 0;
   };
   const nicLines = (all: boolean) => {
@@ -133,7 +133,7 @@ function run(s: Session, line: string, out: string[]): string | void {
         if (gw !== undefined) d.host!.gateway = gw;
         s.topo.rev++;
         out.push(`Static IP configured on ${nic.name}: ${ip} ${mask}${gw ? ' gateway ' + gw : ''}.`);
-        if (gw && !sameSubnet(ip, gw, mask)) out.push(`! NetLab hint: the gateway ${gw} is not in the same subnet as ${ip}/${mask} - remote destinations will fail.`);
+        if (gw && !sameSubnet(ip, gw, mask)) out.push(`! PacketShala hint: the gateway ${gw} is not in the same subnet as ${ip}/${mask} - remote destinations will fail.`);
         return;
       }
       if (opt === '/release') {
@@ -141,7 +141,7 @@ function run(s: Session, line: string, out: string[]): string | void {
         out.push('IP address released.');
         return;
       }
-      out.push('Windows IP Configuration (NetLab simulated)');
+      out.push('Windows IP Configuration (PacketShala simulated)');
       nicLines(opt === '/all');
       return;
     }
@@ -164,7 +164,7 @@ function run(s: Session, line: string, out: string[]): string | void {
         for (const x of r.results) out.push(x === '!' ? `Reply from ${ip6}: time<1ms` : 'Request timed out.');
         const okN = r.results.filter((x) => x === '!').length;
         out.push('', `Ping statistics for ${ip6}:`, `    Packets: Sent = ${count}, Received = ${okN}, Lost = ${count - okN} (${Math.round(((count - okN) / count) * 100)}% loss),`);
-        if (!r.ok && r.reason) out.push('', `! NetLab hint: ${r.reason}`);
+        if (!r.ok && r.reason) out.push('', `! PacketShala hint: ${r.reason}`);
         s.lastSim = { title: `ping ${ip6} from ${d.name} (IPv6)`, steps: r.steps, ok: r.ok };
         return;
       }
@@ -172,7 +172,7 @@ function run(s: Session, line: string, out: string[]): string | void {
       if (!isIp(host)) {
         const r = dnsResolve(s.topo, d.id, host);
         if (!r.ok) {
-          out.push(`Ping request could not find host ${host}. Please check the name and try again.`, `! NetLab hint: ${r.reason}`);
+          out.push(`Ping request could not find host ${host}. Please check the name and try again.`, `! PacketShala hint: ${r.reason}`);
           s.lastSim = { title: `DNS lookup ${host}`, steps: r.steps, ok: false };
           return;
         }
@@ -189,7 +189,7 @@ function run(s: Session, line: string, out: string[]): string | void {
       const recv = r.results.filter((x) => x !== '.').length;
       out.push('', `Ping statistics for ${ip}:`, `    Packets: Sent = ${count}, Received = ${recv}, Lost = ${count - recv} (${Math.round(((count - recv) / count) * 100)}% loss),`);
       if (ok) out.push('Approximate round trip times in milli-seconds:', '    Minimum = 0ms, Maximum = 1ms, Average = 0ms');
-      if (!r.ok && r.reason) out.push('', `! NetLab hint: ${r.reason}`);
+      if (!r.ok && r.reason) out.push('', `! PacketShala hint: ${r.reason}`);
       s.lastSim = { title: `ping ${ip} from ${d.name}`, steps: r.steps, ok: r.ok };
       return;
     }
@@ -239,7 +239,7 @@ function run(s: Session, line: string, out: string[]): string | void {
       out.push(`Server:  ${srv}`, `Address:  ${srv}`, '');
       if (r.ok) out.push('Non-authoritative answer:', `Name:    ${name}`, `Address:  ${r.ip}`);
       else if ((r.reason || '').startsWith('Non-existent')) out.push(`*** ${srv} can't find ${name}: Non-existent domain`);
-      else out.push('DNS request timed out.', '    timeout was 15000 ms.', `! NetLab hint: ${r.reason}`);
+      else out.push('DNS request timed out.', '    timeout was 15000 ms.', `! PacketShala hint: ${r.reason}`);
       return;
     }
     case 'ssh': {
@@ -257,8 +257,8 @@ function run(s: Session, line: string, out: string[]): string | void {
       if (!args[1]) return void out.push('Usage: ftp <ip-address>');
       const r = appRequest(s.topo, d.id, args[1], 'tcp', 21, 'FTP');
       s.lastSim = { title: `FTP to ${args[1]}`, steps: r.steps, ok: r.ok };
-      if (r.ok) out.push(`Trying to connect...${args[1]}`, `Connected to ${args[1]}`, '220- Welcome to NetLab FTP (simulated)', 'FTP control connection works. File transfers are not simulated; use TFTP from a router (copy running-config tftp:).');
-      else out.push(`Trying to connect...${args[1]}`, '%Error opening ftp://' + args[1] + ' (Timed out)', `! NetLab hint: ${r.reason}`);
+      if (r.ok) out.push(`Trying to connect...${args[1]}`, `Connected to ${args[1]}`, '220- Welcome to PacketShala FTP (simulated)', 'FTP control connection works. File transfers are not simulated; use TFTP from a router (copy running-config tftp:).');
+      else out.push(`Trying to connect...${args[1]}`, '%Error opening ftp://' + args[1] + ' (Timed out)', `! PacketShala hint: ${r.reason}`);
       return;
     }
     case 'exit':

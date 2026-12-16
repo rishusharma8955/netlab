@@ -21,7 +21,7 @@ describe('wireless router (home router)', () => {
     expect(errors).toEqual([]);
     const pc = Object.values(t.devices).find((d) => d.name === 'PC1')!;
     const lap = Object.values(t.devices).find((d) => d.name === 'Laptop1')!;
-    lap.wifi = { ssid: 'Home-WiFi', password: 'netlab123' };
+    lap.wifi = { ssid: 'Home-WiFi', password: 'packetshala123' };
     t.rev++;
     const r1 = dhcpRenew(t, pc.id);
     expect(r1.ok, JSON.stringify(r1)).toBe(true);

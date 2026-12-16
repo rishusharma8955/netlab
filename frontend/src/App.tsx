@@ -21,7 +21,7 @@ import { ProgressPage } from './pages/Progress';
 import { SettingsPage } from './pages/Settings';
 import { AssistantButton, AssistantPanel } from './components/Assistant';
 
-export const VERSION = '1.6.3';
+export const VERSION = '1.7.0';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -49,7 +49,7 @@ function Sidebar() {
           <path d="M9 10 L23 10 L16 23 Z" stroke="white" strokeWidth="1.8" fill="none" />
         </svg>
         <div>
-          <div className="text-sm leading-tight font-bold tracking-wide">NETLAB</div>
+          <div className="text-sm leading-tight font-bold tracking-wide">PacketShala</div>
           <div className="text-[10px] leading-tight text-muted">CCNA practice &amp; simulation</div>
         </div>
       </div>
@@ -113,7 +113,7 @@ export default function App() {
         {backendOk === false && (
           <div className="flex items-center gap-2 border-b border-warn/40 bg-warn/15 px-4 py-1.5 text-sm">
             <AlertTriangle size={15} className="text-warn" />
-            Backend not reachable - progress, projects and notes cannot be saved. Start NetLab with START.bat. The simulator still works (workspace is kept in the browser).
+            Backend not reachable - progress, projects and notes cannot be saved. Start PacketShala with START.bat. The simulator still works (workspace is kept in the browser).
           </div>
         )}
         <div className={cx('min-h-0 flex-1', full ? 'overflow-hidden' : 'overflow-y-auto')}>

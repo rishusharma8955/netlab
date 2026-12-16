@@ -22,7 +22,7 @@ export function CommandsPage() {
   };
   return (
     <div className="mx-auto max-w-6xl p-6">
-      <PageHeader title="Command Reference" subtitle={`${COMMAND_REF.length} Cisco IOS-style commands supported by NetLab's CLI. Every example here is tested against the simulator. "Approximated" = accepted, only partly simulated.`} />
+      <PageHeader title="Command Reference" subtitle={`${COMMAND_REF.length} Cisco IOS-style commands supported by PacketShala's CLI. Every example here is tested against the simulator. "Approximated" = accepted, only partly simulated.`} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Input placeholder="Search commands, e.g. trunk, nat, ospf…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm" autoFocus />
         <button onClick={() => setCat('')} className={cx('cursor-pointer rounded-full border px-2.5 py-0.5 text-xs', !cat ? 'border-accent bg-accent/15 text-accent' : 'border-line text-muted')}>

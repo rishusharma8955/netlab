@@ -17,7 +17,7 @@ export function ProgressPage() {
   const activeDays = s.activity.series.filter((d) => d.minutes > 0).length;
   return (
     <div className="mx-auto max-w-6xl p-6">
-      <PageHeader title="Progress Reports" subtitle="Everything is stored locally in the SQLite database (backend/data/netlab.db)." />
+      <PageHeader title="Progress Reports" subtitle="Everything is stored locally in the SQLite database (backend/data/packetshala.db)." />
       <div className="grid gap-4 md:grid-cols-4">
         <Card title="CCNA progress">
           <div className="text-3xl font-bold tabular-nums">{s.progress}%</div>

@@ -82,9 +82,9 @@ export function DashboardPage() {
 
         <Card title="Practice minutes - last 14 days" className="lg:col-span-2">
           {!backendOk ? (
-            <Empty>Practice time is recorded by the backend (start NetLab with START.bat).</Empty>
+            <Empty>Practice time is recorded by the backend (start PacketShala with START.bat).</Empty>
           ) : series.length === 0 ? (
-            <Empty>No practice recorded yet. Time is counted while NetLab is open.</Empty>
+            <Empty>No practice recorded yet. Time is counted while PacketShala is open.</Empty>
           ) : (
             <div className="h-52">
               <ResponsiveContainer>

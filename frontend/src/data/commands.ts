@@ -1,5 +1,5 @@
 // Cisco-style command reference. Every example is executed by an automated test
-// against NetLab's CLI, so the reference only lists commands NetLab understands.
+// against PacketShala's CLI, so the reference only lists commands PacketShala understands.
 // "approx" marks commands that are accepted but only partially simulated.
 import type { CommandRef } from './types';
 
@@ -44,7 +44,7 @@ export const COMMAND_REF = [
   c('Basics', 'do', 'config', 'Run an EXEC command (e.g. show) without leaving configuration mode.', 'do <exec-command>', 'do show ip interface brief', ['show ip interface brief']),
   c('Basics', 'copy running-config startup-config', 'priv', 'Save the active configuration to NVRAM so it survives a reload.', 'copy running-config startup-config', 'copy running-config startup-config', ['write memory', 'show startup-config'], 'Destination filename [startup-config]?\nBuilding configuration...\n[OK]'),
   c('Basics', 'write memory', 'priv', 'Older shortcut for saving the configuration.', 'write memory', 'write memory', ['copy running-config startup-config']),
-  c('Basics', 'reload', 'priv', 'Restart the device; unsaved changes are lost (NetLab restores the startup-config).', 'reload', 'reload', ['copy running-config startup-config']),
+  c('Basics', 'reload', 'priv', 'Restart the device; unsaved changes are lost (PacketShala restores the startup-config).', 'reload', 'reload', ['copy running-config startup-config']),
   c('Basics', 'erase startup-config', 'priv', 'Delete the saved configuration (factory reset after reload).', 'erase startup-config', 'erase startup-config', ['reload']),
   c('Basics', 'banner motd', 'config', 'Message shown to everyone who connects - used for legal warnings.', 'banner motd #<text>#', 'banner motd #Authorized access only#', ['line vty']),
   c('Basics', 'no ip domain-lookup', 'config', 'Stop the router treating mistyped commands as hostnames to resolve.', 'no ip domain-lookup', 'no ip domain-lookup', ['ip domain-name']),
@@ -146,7 +146,7 @@ export const COMMAND_REF = [
   c('IP Services', 'ip name-server', 'config', 'DNS server the router itself uses.', 'ip name-server <ip>', 'ip name-server 8.8.8.8', ['ip domain-lookup']),
   c('IP Services', 'ntp server', 'config', 'Synchronise the clock with an NTP server.', 'ntp server <ip>', 'ntp server 192.168.1.10', ['show ntp status']),
   c('IP Services', 'logging host', 'config', 'Send syslog messages to a server.', 'logging host <ip>', 'logging host 192.168.1.10', ['logging trap']),
-  c('IP Services', 'snmp-server community', 'config', 'SNMPv2c community string (read-only or read-write).', 'snmp-server community <string> {RO|RW}', 'snmp-server community NetLabRO RO', ['show running-config'], undefined, true),
+  c('IP Services', 'snmp-server community', 'config', 'SNMPv2c community string (read-only or read-write).', 'snmp-server community <string> {RO|RW}', 'snmp-server community PacketShalaRO RO', ['show running-config'], undefined, true),
   // ---------------- NAT
   c('NAT', 'ip nat inside / outside', 'if', 'Mark interfaces as NAT inside (private) or outside (public).', 'ip nat {inside|outside}', 'ip nat inside', ['ip nat inside source']),
   c('NAT', 'ip nat inside source static', 'config', 'Static one-to-one NAT (e.g. publish a server).', 'ip nat inside source static <inside-local> <inside-global>', 'ip nat inside source static 192.168.1.100 203.0.113.5', ['show ip nat translations']),
@@ -165,7 +165,7 @@ export const COMMAND_REF = [
   c('Security', 'transport input ssh', 'line', 'Allow only SSH on the VTY lines.', 'transport input {ssh|telnet|all|none}', 'transport input ssh', ['crypto key generate rsa']),
   c('Security', 'exec-timeout', 'line', 'Log out idle sessions after minutes/seconds.', 'exec-timeout <min> [<sec>]', 'exec-timeout 5 0', ['line vty']),
   c('Security', 'access-class', 'line', 'Restrict which source IPs can use the VTY lines.', 'access-class <acl> in', 'access-class 5 in', ['access-list']),
-  c('Security', 'ip domain-name', 'config', 'Domain name - needed to generate RSA keys.', 'ip domain-name <name>', 'ip domain-name netlab.local', ['crypto key generate rsa']),
+  c('Security', 'ip domain-name', 'config', 'Domain name - needed to generate RSA keys.', 'ip domain-name <name>', 'ip domain-name packetshala.local', ['crypto key generate rsa']),
   c('Security', 'crypto key generate rsa', 'config', 'Create RSA keys and enable the SSH server.', 'crypto key generate rsa [modulus <bits>]', 'crypto key generate rsa modulus 2048', ['ip ssh version 2']),
   c('Security', 'ip ssh version 2', 'config', 'Allow only SSH version 2.', 'ip ssh version 2', 'ip ssh version 2', ['show ip ssh']),
   c('Security', 'switchport port-security', 'if', 'Enable port security on an access port.', 'switchport port-security [maximum <n> | mac-address sticky | violation {shutdown|restrict|protect}]', 'switchport port-security', ['show port-security']),

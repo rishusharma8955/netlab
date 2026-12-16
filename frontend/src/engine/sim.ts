@@ -117,7 +117,7 @@ function natInsideToOutside(ctx: SimCtx, d: Device, pkt: Packet, egress: Iface):
   }
   // With several "interface ... overload" rules (dual ISP) only the rule for the exit
   // interface applies. (Real IOS uses route-maps with "match interface" for this;
-  // NetLab approximates it by matching the overload interface to the exit interface.)
+  // PacketShala approximates it by matching the overload interface to the exit interface.)
   const ifaceRules = ios.nat.dynamics.filter((x) => x.iface);
   for (const dyn of ios.nat.dynamics) {
     if (dyn.iface && ifaceRules.length > 1 && dyn.iface !== egress.name) continue;

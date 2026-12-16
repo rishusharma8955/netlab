@@ -212,7 +212,7 @@ function Setup({ status, onSaved }: { status: AiStatus | null; onSaved: () => vo
       <div className="flex items-center gap-2 font-semibold">
         <KeyRound size={16} className="text-accent" /> One-time setup
       </div>
-      {!status && <p className="text-bad">The NetLab backend is not reachable, so the assistant cannot work right now.</p>}
+      {!status && <p className="text-bad">The PacketShala backend is not reachable, so the assistant cannot work right now.</p>}
       <p className="text-muted">The assistant works over the internet with an AI service. Choose one and paste its key:</p>
       <div className="flex gap-2">
         {tab('gemini', 'Google Gemini', 'free tier, daily limit')}
@@ -227,7 +227,7 @@ function Setup({ status, onSaved }: { status: AiStatus | null; onSaved: () => vo
             <li>
               Click <b className="text-fg">Get API key</b> → <b className="text-fg">Create API key</b>, copy it (starts with <code>AQ.</code>, older keys with <code>AIza</code>). No card needed.
             </li>
-            <li>Paste it below. It is stored only on this computer (NetLab-data\ai.json), never in backups.</li>
+            <li>Paste it below. It is stored only on this computer (PacketShala-data\ai.json), never in backups.</li>
           </ol>
           <p className="text-xs text-muted">
             Free tier: only a limited number of questions per minute and per day (Google sets the numbers). On the free tier Google may use what you send to improve its products, so do not type personal information.
@@ -242,7 +242,7 @@ function Setup({ status, onSaved }: { status: AiStatus | null; onSaved: () => vo
           <li>
             Go to <b className="text-fg">API keys</b> → Create key, copy it (starts with <code>sk-ant-</code>).
           </li>
-          <li>Paste it below. It is stored only on this computer (NetLab-data\ai.json), never in backups.</li>
+          <li>Paste it below. It is stored only on this computer (PacketShala-data\ai.json), never in backups.</li>
         </ol>
       )}
       <div className="flex gap-2">

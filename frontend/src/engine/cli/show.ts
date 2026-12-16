@@ -289,7 +289,7 @@ export function showCdp(topo: Topology, d: Device, detail: boolean, lldp = false
           'Holdtime: 171 sec',
           '',
           'Version :',
-          'NetLab simulated IOS-style software',
+          'PacketShala simulated IOS-style software',
           '',
           `Native VLAN: ${x.remoteIf.nativeVlan ?? 1}`,
           'Duplex: full',
@@ -513,7 +513,7 @@ export function showInventory(d: Device): string {
   const m = hw && hwModel(hw.model);
   if (!hw || !m) return '% Inventory is not available on this device';
   const sn = (s: string) => 'NLB' + (parseInt(d.interfaces[0]?.mac.replace(/\W/g, '').slice(-6) || '0', 16) + s.length * 97).toString().padStart(8, '0');
-  const L = [`NAME: "${m.name}", DESCR: "${m.name} chassis (${m.series}) - NetLab simulated"`, `PID: ${m.id}, VID: V01, SN: ${sn(m.id)}`, ''];
+  const L = [`NAME: "${m.name}", DESCR: "${m.name} chassis (${m.series}) - PacketShala simulated"`, `PID: ${m.id}, VID: V01, SN: ${sn(m.id)}`, ''];
   for (const s of m.slots) {
     const id = hw.modules[s.id];
     const mod = id && hwModule(id);
@@ -534,13 +534,13 @@ export function showVersion(d: Device, uptimeMin: number): string {
     if (i.kind === 'serial') counts.set('Serial', (counts.get('Serial') || 0) + 1);
   }
   return [
-    'NetLab IOS-style Software, Version 1.0 (logical simulation - NOT Cisco IOS)',
-    'This device is simulated by NetLab. Output formats follow Cisco IOS for practice.',
+    'PacketShala IOS-style Software, Version 1.0 (logical simulation - NOT Cisco IOS)',
+    'This device is simulated by PacketShala. Output formats follow Cisco IOS for practice.',
     '',
-    `ROM: NetLab Bootstrap`,
+    `ROM: PacketShala Bootstrap`,
     `${d.name} uptime is ${Math.floor(uptimeMin / 60)} hours, ${uptimeMin % 60} minutes`,
     'System returned to ROM by power-on',
-    'System image file is "netlab:sim-universalk9.bin"',
+    'System image file is "packetshala:sim-universalk9.bin"',
     '',
     `${d.model} processor with 524288K bytes of memory.`,
     ...[...counts.entries()].map(([k, v]) => `${v} ${k} interface${v > 1 ? 's' : ''}`),

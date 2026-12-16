@@ -47,11 +47,11 @@ export function NotesPage() {
   const exportMd = async () => {
     const all = await api.notes('', '');
     const md = all.map((n) => `## ${n.title}\n\n_${n.kind}${n.tags ? ' · ' + n.tags : ''} · updated ${n.updated_at}_\n\n${n.kind === 'note' ? n.content : '```\n' + n.content + '\n```'}\n`).join('\n---\n\n');
-    download(`netlab-notes-${new Date().toISOString().slice(0, 10)}.md`, `# NetLab notes\n\n${md}`, 'text/markdown');
+    download(`packetshala-notes-${new Date().toISOString().slice(0, 10)}.md`, `# PacketShala notes\n\n${md}`, 'text/markdown');
   };
-  const exportJson = async () => download(`netlab-notes-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await api.notes('', ''), null, 2));
+  const exportJson = async () => download(`packetshala-notes-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await api.notes('', ''), null, 2));
 
-  if (backendOk === false) return <div className="p-6"><Empty>Notes are stored in the local database. Start NetLab with START.bat to use them.</Empty></div>;
+  if (backendOk === false) return <div className="p-6"><Empty>Notes are stored in the local database. Start PacketShala with START.bat to use them.</Empty></div>;
 
   return (
     <div className="mx-auto flex h-full max-w-7xl flex-col p-6">

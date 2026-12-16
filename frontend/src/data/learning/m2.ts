@@ -456,7 +456,7 @@ The switch port to the AP must carry the WLAN's VLAN (trunk for multiple SSIDs).
       hi: `WLAN banane ke steps: SSID banao -> VLAN se map karo -> security chuno (WPA2/WPA3 Personal = password, Enterprise = 802.1X + RADIUS) -> enable karo.
 
 AP ka switch port us VLAN ko carry kare (multiple SSID = trunk), aur har VLAN mein DHCP hona chahiye.`,
-      example: 'In NetLab: AP SSIDs "Staff" (VLAN 10, WPA2) and "Guest" (VLAN 30, WPA2). Switch port to AP = trunk 10,30. Router subinterfaces .10 and .30 run DHCP pools. Laptops joining "Guest" get 192.168.30.x.',
+      example: 'In PacketShala: AP SSIDs "Staff" (VLAN 10, WPA2) and "Guest" (VLAN 30, WPA2). Switch port to AP = trunk 10,30. Router subinterfaces .10 and .30 run DHCP pools. Laptops joining "Guest" get 192.168.30.x.',
       mistakes: ['Mapping the SSID to a VLAN that is not allowed on the trunk.', 'No DHCP pool for the guest VLAN.', 'Using open security for staff Wi-Fi.'],
       quiz: [
         { q: 'Which security mode uses a RADIUS server for per-user authentication?', o: ['WPA2-Personal', 'WPA2-Enterprise', 'Open', 'WEP'], a: 1, e: 'Enterprise uses 802.1X/EAP with RADIUS.' },

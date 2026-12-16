@@ -98,7 +98,7 @@ export function buildNetworkContext(topo: Topology, o: ContextOptions = {}): str
   const limit = o.limit ?? CONTEXT_LIMIT;
   const devs = Object.values(topo.devices).sort((a, b) => a.name.localeCompare(b.name));
   const st = getState(topo);
-  const head: string[] = ['NetLab network snapshot (taken when the question was asked).'];
+  const head: string[] = ['PacketShala network snapshot (taken when the question was asked).'];
   if (o.projectName) head.push(`Project: ${o.projectName}`);
   if (o.mission) {
     const info = missionInfo(o.mission);
@@ -117,7 +117,7 @@ export function buildNetworkContext(topo: Topology, o: ContextOptions = {}): str
     const up = st.up.get(key(l.a.device, l.a.iface))?.line && st.up.get(key(l.b.device, l.b.iface))?.line;
     return `- ${a?.name} ${shortIfName(l.a.iface)} <-> ${b?.name} ${shortIfName(l.b.iface)}: ${CABLE_CHOICES.find((c) => c.id === l.cable)?.label ?? l.cable}${l.derived ? ' (wireless association)' : ''}${up ? '' : ' - LINK DOWN'}`;
   });
-  const warn = st.warnings.length ? ['## Problems NetLab detected', ...st.warnings.slice(0, 20).map((w) => `- ${w}`)] : [];
+  const warn = st.warnings.length ? ['## Problems PacketShala detected', ...st.warnings.slice(0, 20).map((w) => `- ${w}`)] : [];
   const tail = [...(cables.length ? ['## Cables', ...cables] : []), ...warn];
 
   // the selected device first; configs are dropped from the largest devices if the snapshot gets too long

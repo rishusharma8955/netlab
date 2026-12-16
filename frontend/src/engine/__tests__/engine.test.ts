@@ -437,7 +437,7 @@ describe('SSH', () => {
     const errs = applyConfig(
       t,
       'R1',
-      `ip domain-name netlab.local
+      `ip domain-name packetshala.local
 username admin privilege 15 secret cisco123
 crypto key generate rsa general-keys modulus 1024
 ip ssh version 2
@@ -563,7 +563,7 @@ describe('HSRP + wireless + firewall', () => {
         ['AP', 'GigabitEthernet0', 'SW', 'fa0/1'],
         ['PC1', 'fa0', 'SW', 'fa0/2'],
       ],
-      hosts: { L1: { ssid: 'NetLab-WiFi', wpw: 'wrong' }, PC1: { ip: '10.0.0.1' } },
+      hosts: { L1: { ssid: 'PacketShala-WiFi', wpw: 'wrong' }, PC1: { ip: '10.0.0.1' } },
     });
     const l = t.devices.L1;
     const w = l.interfaces.find((i) => i.kind === 'wireless')!;
@@ -571,7 +571,7 @@ describe('HSRP + wireless + firewall', () => {
     w.mask = '255.255.255.0';
     t.rev++;
     expect(ping(t, 'L1', '10.0.0.1').ok).toBe(false);
-    l.wifi!.password = 'netlab123';
+    l.wifi!.password = 'packetshala123';
     t.rev++;
     expect(ping(t, 'L1', '10.0.0.1').ok).toBe(true);
   });

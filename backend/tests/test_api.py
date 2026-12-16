@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # makes "app" importable from any folder
 
-os.environ["NETLAB_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
+os.environ["PACKETSHALA_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -65,7 +65,7 @@ def test_progress_quiz_activity_notes_backup():
     assert c.post("/api/backup/import", json={"foo": 1}).status_code == 400
 
 
-def _fake_exe(version: str, product: str = "NetLab") -> bytes:
+def _fake_exe(version: str, product: str = "PacketShala") -> bytes:
     def s(k, v):
         return k.encode("utf-16-le") + b"\x00\x00" + b"\x00\x00" + v.encode("utf-16-le") + b"\x00\x00"
     return b"MZ" + b"\x00" * 1_200_000 + s("ProductName", product) + s("ProductVersion", version)
@@ -78,18 +78,18 @@ def test_desktop_update(tmp_path, monkeypatch):
     c = client()
     assert c.get("/api/app/info").json()["desktop"] is False
     assert c.post("/api/app/update", content=b"x").status_code == 400  # browser mode: no in-app update
-    exe = tmp_path / "NetLab.exe"
+    exe = tmp_path / "PacketShala.exe"
     exe.write_bytes(b"old")
-    monkeypatch.setenv("NETLAB_EXE", str(exe))
+    monkeypatch.setenv("PACKETSHALA_EXE", str(exe))
     assert c.get("/api/app/info").json()["desktop"] is True
     assert c.post("/api/app/update", content=b"hello").status_code == 400
     assert c.post("/api/app/update", content=_fake_exe("9.9.9", "Other")).status_code == 400
     r = c.post("/api/app/update", content=_fake_exe("9.0.0")).json()
     assert r["new"] == "9.0.0" and r["newer"] is True
-    assert (tmp_path / "NetLab.new.exe").read_bytes()[:2] == b"MZ"
+    assert (tmp_path / "PacketShala.new.exe").read_bytes()[:2] == b"MZ"
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("NetLab.exe", _fake_exe("1.0.0"))
+        z.writestr("PacketShala.exe", _fake_exe("1.0.0"))
     r = c.post("/api/app/update", content=buf.getvalue()).json()
     assert r["new"] == "1.0.0" and r["newer"] is False
     # the app is being renamed: a PacketShala update (zip with PacketShala.exe) is accepted too
@@ -108,15 +108,15 @@ def test_desktop_update(tmp_path, monkeypatch):
 def test_real_exe_version():
     from app.desktop import exe_info
 
-    exe = Path(__file__).resolve().parents[2] / "NetLab.exe"
+    exe = Path(__file__).resolve().parents[2] / "PacketShala.exe"
     if exe.exists():
-        assert exe_info(exe.read_bytes())["ProductName"] == "NetLab"
+        assert exe_info(exe.read_bytes())["ProductName"] == "PacketShala"
 
 
 def test_update_script():
     from app.desktop import update_script
 
-    b = update_script(Path("C:/NetLab/NetLab.new.exe"), Path("C:/NetLab/NetLab.exe"))
+    b = update_script(Path("C:/PacketShala/PacketShala.new.exe"), Path("C:/PacketShala/PacketShala.exe"))
     assert b"\r\r" not in b and b.count(b"\r\n") == b.count(b"\n")
     assert b"move /y" in b and b"timeout" not in b and b.startswith(b"@echo off")
 
@@ -124,16 +124,65 @@ def test_update_script():
 def test_update_rename_to_packetshala():
     from app.desktop import update_script, update_target
 
-    exe = Path("C:/NetLab/NetLab.exe")
-    assert update_target(exe, "NetLab") == exe
-    assert update_target(exe, "PacketShala") == Path("C:/NetLab/PacketShala.exe")
+    old = Path("C:/Apps/NetLab.exe")  # installed before the rename
+    assert update_target(old, "NetLab") == old
+    assert update_target(old, "PacketShala") == Path("C:/Apps/PacketShala.exe")
+    new = Path("C:/Apps/PacketShala.exe")
+    assert update_target(new, "PacketShala") == new
     assert update_target(Path("C:/x/Mine.exe"), "PacketShala") == Path("C:/x/Mine.exe")  # a renamed EXE keeps its name
-    b = update_script(Path("C:/NetLab/NetLab.new.exe"), exe, Path("C:/NetLab/PacketShala.exe")).decode()
+    b = update_script(Path("C:/Apps/PacketShala.new.exe"), old, Path("C:/Apps/PacketShala.exe")).decode()
     assert b.count("\r\n") == b.count("\n") and "\r\r" not in b
     # the new EXE is moved in before the old one is deleted, and only the new one is started
-    assert b.index('move /y "C:/NetLab/NetLab.new.exe" "C:/NetLab/PacketShala.exe"') < b.index('del /f /q "C:/NetLab/NetLab.exe"')
-    assert 'start "" "C:/NetLab/PacketShala.exe"' in b and 'start "" "C:/NetLab/NetLab.exe"' not in b
+    assert b.index('move /y "C:/Apps/PacketShala.new.exe" "C:/Apps/PacketShala.exe"') < b.index('del /f /q "C:/Apps/NetLab.exe"')
+    assert 'start "" "C:/Apps/PacketShala.exe"' in b and 'start "" "C:/Apps/NetLab.exe"' not in b
 
+
+def test_data_from_netlab_days(tmp_path, monkeypatch):
+    """Data of NetLab 1.6.x (NetLab-data, netlab.db, old backups, old EXE names) is taken over."""
+    import importlib
+    import io
+    import sqlite3
+    import sys
+    import zipfile
+
+    from app import db, desktop
+
+    # database file
+    d = tmp_path / "data"
+    d.mkdir()
+    sqlite3.connect(d / "netlab.db").execute("CREATE TABLE t (x)").connection.commit()
+    db._rename_old_db(d / "packetshala.db")
+    assert (d / "packetshala.db").exists() and not (d / "netlab.db").exists()
+    db._rename_old_db(d / "packetshala.db")  # second start: nothing to do
+    assert (d / "packetshala.db").exists()
+
+    # data folder next to the EXE
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    launcher = importlib.import_module("packetshala_launcher")
+    (tmp_path / "NetLab-data").mkdir()
+    (tmp_path / "NetLab-data" / "netlab.db").write_text("x")
+    monkeypatch.setattr(launcher, "exe_dir", lambda: tmp_path)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    got = launcher.data_dir()
+    assert got == tmp_path / "PacketShala-data" and (got / "netlab.db").exists() and not (tmp_path / "NetLab-data").exists()
+
+    # backups made by NetLab
+    c = client()
+    backup = c.get("/api/backup").json()
+    assert backup["app"] == "PacketShala"
+    backup["app"] = "NetLab"
+    assert c.post("/api/backup/import", json=backup).status_code == 200
+
+    # a NetLab ZIP / EXE can still be installed from a file (e.g. going back a version)
+    exe = tmp_path / "PacketShala.exe"
+    exe.write_bytes(b"old")
+    monkeypatch.setenv("PACKETSHALA_EXE", str(exe))
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("NetLab.exe", _fake_exe("1.6.3", "NetLab"))
+    r = c.post("/api/app/update", content=buf.getvalue()).json()
+    assert r["product"] == "NetLab" and r["newer"] is False
+    assert desktop.update_target(exe, "NetLab") == exe
 
 def test_online_update(tmp_path, monkeypatch):
     """Check / download against a fake GitHub release (no network)."""
@@ -146,14 +195,14 @@ def test_online_update(tmp_path, monkeypatch):
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("NetLab.exe", _fake_exe("99.0.0"))
+        z.writestr("PacketShala.exe", _fake_exe("99.0.0"))
     zbytes = buf.getvalue()
     release = {
         "tag_name": "v99.0.0",
-        "name": "NetLab 99.0.0",
+        "name": "PacketShala 99.0.0",
         "body": "- new things",
         "html_url": "https://github.com/x/y/releases/tag/v99.0.0",
-        "assets": [{"name": "NetLab-Windows.zip", "browser_download_url": "https://example/zip", "size": len(zbytes)}],
+        "assets": [{"name": "PacketShala-Windows.zip", "browser_download_url": "https://example/zip", "size": len(zbytes)}],
     }
 
     class Resp(io.BytesIO):
@@ -175,12 +224,12 @@ def test_online_update(tmp_path, monkeypatch):
     monkeypatch.setattr(desktop, "_open", fake_open)
     c = client()
     r = c.get("/api/app/update/check").json()
-    assert r["newer"] is True and r["latest"]["version"] == "99.0.0" and r["latest"]["asset"]["name"] == "NetLab-Windows.zip"
+    assert r["newer"] is True and r["latest"]["version"] == "99.0.0" and r["latest"]["asset"]["name"] == "PacketShala-Windows.zip"
     assert c.post("/api/app/update/download").status_code == 400  # browser mode
 
-    exe = tmp_path / "NetLab.exe"
+    exe = tmp_path / "PacketShala.exe"
     exe.write_bytes(b"old")
-    monkeypatch.setenv("NETLAB_EXE", str(exe))
+    monkeypatch.setenv("PACKETSHALA_EXE", str(exe))
     c.post("/api/app/update/download")
     for _ in range(50):
         st = c.get("/api/app/update/status").json()
@@ -189,7 +238,7 @@ def test_online_update(tmp_path, monkeypatch):
         time.sleep(0.05)
     assert st["state"] == "ready", st
     assert st["result"]["new"] == "99.0.0" and st["result"]["newer"] is True
-    assert (tmp_path / "NetLab.new.exe").read_bytes()[:2] == b"MZ"
+    assert (tmp_path / "PacketShala.new.exe").read_bytes()[:2] == b"MZ"
 
     # a release without a usable file
     release["assets"] = []
@@ -271,9 +320,9 @@ def test_ai_assistant(monkeypatch):
     sent = seen["body"]
     assert sent["model"] == "claude-opus-5-5" and sent["thinking"] == {"type": "adaptive"} and sent["output_config"] == {"effort": "medium"}
     assert sent["fallbacks"] == "default" and "server-side-fallback-2026-07-01" in seen["beta"]
-    assert sent["system"][0]["cache_control"] == {"type": "ephemeral"} and "NetLab" in sent["system"][0]["text"]
+    assert sent["system"][0]["cache_control"] == {"type": "ephemeral"} and "PacketShala" in sent["system"][0]["text"]
     assert [m["role"] for m in sent["messages"]] == ["user", "assistant", "user"]
-    assert sent["messages"][0]["content"].startswith("<netlab_snapshot>\nDevices: R1") and sent["messages"][2]["content"] == "aur PC?"
+    assert sent["messages"][0]["content"].startswith("<packetshala_snapshot>\nDevices: R1") and sent["messages"][2]["content"] == "aur PC?"
     # Haiku has no server-side fallback: plain messages endpoint, no beta header
     c.put("/api/ai/config", json={"model": "claude-haiku-5-5"})
     c.post("/api/ai/chat", json=body)
@@ -375,7 +424,7 @@ def test_ai_gemini(monkeypatch):
         if p.endswith(":generateContent"):
             return httpx2.Response(200, json={"candidates": [{"content": {"parts": [{"text": "OK"}]}, "finishReason": "STOP"}]})
         assert [x["role"] for x in body["contents"]] == ["user", "model", "user"]
-        assert body["contents"][0]["parts"][0]["text"].startswith("<netlab_snapshot>")
+        assert body["contents"][0]["parts"][0]["text"].startswith("<packetshala_snapshot>")
         chunks = [
             {"candidates": [{"content": {"parts": [{"text": "thinking...", "thought": True}], "role": "model"}}]},
             {"candidates": [{"content": {"parts": [{"text": "Straight cable "}], "role": "model"}}]},
@@ -394,7 +443,7 @@ def test_ai_gemini(monkeypatch):
         {"role": "assistant", "content": "..."},
         {"role": "user", "content": "kaunsi cable?"},
     ]}
-    # 3.8 Flash was retired after the list: NetLab picks again and uses the next newest Flash
+    # 3.8 Flash was retired after the list: PacketShala picks again and uses the next newest Flash
     retired.add("x")
     r = c.post("/api/ai/chat", json=body)
     assert r.status_code == 200, r.text

@@ -1,7 +1,7 @@
 {
-  "name": "netlab",
+  "name": "packetshala",
   "private": true,
-  "version": "1.6.3",
+  "version": "1.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -31,5 +31,5 @@
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
-  "description": "NetLab - CCNA networking practice & simulation platform (frontend)"
+  "description": "PacketShala - CCNA networking practice & simulation platform (frontend)"
 }

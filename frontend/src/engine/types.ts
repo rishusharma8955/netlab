@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// NetLab logical network model.
+// PacketShala logical network model.
 // This is a LOGICAL simulation model, not a Cisco IOS emulator. It stores the
 // configuration of every device in a structured form; the CLI engine reads and
 // writes this model and the simulation engine computes behaviour from it.

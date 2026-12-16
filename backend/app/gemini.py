@@ -1,7 +1,7 @@
-"""Google Gemini as a second AI provider for the NetLab assistant (REST API).
+"""Google Gemini as a second AI provider for the PacketShala assistant (REST API).
 
 Gemini has a free tier (a limited number of requests per minute and per day,
-set by Google per project). Model names change often, so NetLab asks the API
+set by Google per project). Model names change often, so PacketShala asks the API
 which models exist and picks the newest "Flash" model unless the user chose one;
 if a chosen model disappears, it picks again by itself.
 """
@@ -159,7 +159,7 @@ def open_stream(key: str, model: str, system: str, messages: list[dict[str, Any]
 
 
 def events(http: httpx2.Client, r: httpx2.Response, model: str, line: Any) -> Iterator[bytes]:
-    """Turn Gemini's server-sent events into NetLab's NDJSON chat lines."""
+    """Turn Gemini's server-sent events into PacketShala's NDJSON chat lines."""
     stop = None
     usage: dict[str, Any] = {}
     version = model

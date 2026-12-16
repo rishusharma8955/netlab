@@ -3,8 +3,8 @@
 // The port names, port counts and slot numbering follow the public data sheets of
 // the real platforms so students learn the interface names they will meet
 // (FastEthernet0/0 on an 1841, GigabitEthernet0/0/0 on an ISR 4321, Gi1/0/1 on a
-// stacked Catalyst ...). The drawings in the UI are NetLab's own illustrations,
-// not photos, and the behaviour behind every model is the same NetLab logical
+// stacked Catalyst ...). The drawings in the UI are PacketShala's own illustrations,
+// not photos, and the behaviour behind every model is the same PacketShala logical
 // engine - picking a model changes ports and slots, not the IOS feature set.
 import type { Device, DeviceType, Iface, Topology } from './types';
 
@@ -197,7 +197,7 @@ export const HW_MODELS: HwModel[] = [
     series: 'ISR G2',
     year: 2010,
     era: 'Previous generation',
-    summary: '3 x Gigabit Ethernet, 4 EHWIC slots. NetLab default router (with an HWIC-2T in EHWIC slot 1).',
+    summary: '3 x Gigabit Ethernet, 4 EHWIC slots. PacketShala default router (with an HWIC-2T in EHWIC slot 1).',
     ports: range(3).map((i) => eth(`GigabitEthernet0/${i}`, GE)),
     slots: slots('ehwic', 'EHWIC', ['0/0', '0/1', '0/2', '0/3']),
     mgmt: ROUTER_MGMT,
@@ -265,7 +265,7 @@ export const HW_MODELS: HwModel[] = [
     series: 'Catalyst 2960',
     year: 2006,
     era: 'Legacy',
-    summary: '24 x FastEthernet + 2 x Gigabit uplinks. NetLab default L2 switch and the classic CCNA switch.',
+    summary: '24 x FastEthernet + 2 x Gigabit uplinks. PacketShala default L2 switch and the classic CCNA switch.',
     ports: [...range(24, 1).map((i) => eth(`FastEthernet0/${i}`, FE)), ...range(2, 1).map((i) => eth(`GigabitEthernet0/${i}`, GE))],
     slots: [],
     mgmt: SWITCH_MGMT_OLD,
@@ -309,7 +309,7 @@ export const HW_MODELS: HwModel[] = [
     slots: [],
     mgmt: SWITCH_MGMT,
     powerSwitch: false,
-    notes: 'The real 9200 can also route (it is layer-3 capable). In NetLab this entry is an L2 switch; use an L3 switch model for routing.',
+    notes: 'The real 9200 can also route (it is layer-3 capable). In PacketShala this entry is an L2 switch; use an L3 switch model for routing.',
   },
 
   // ---------------- layer-3 (multilayer) switches
@@ -333,7 +333,7 @@ export const HW_MODELS: HwModel[] = [
     series: 'Catalyst 3650',
     year: 2013,
     era: 'Previous generation',
-    summary: '24 x Gigabit Ethernet PoE + 4 x 1G SFP uplinks. NetLab default L3 switch.',
+    summary: '24 x Gigabit Ethernet PoE + 4 x 1G SFP uplinks. PacketShala default L3 switch.',
     ports: [...range(24, 1).map((i) => eth(`GigabitEthernet1/0/${i}`, GE)), ...range(4, 1).map((i) => eth(`GigabitEthernet1/1/${i}`, GE, 'SFP'))],
     slots: [],
     mgmt: SWITCH_MGMT,
@@ -361,13 +361,13 @@ const fwModel = (m: Partial<HwModel> & Pick<HwModel, 'id' | 'name' | 'series' | 
 HW_MODELS.push(
   fwModel({
     id: 'NL-FW4',
-    name: 'NetLab FW-4 (generic firewall)',
+    name: 'PacketShala FW-4 (generic firewall)',
     series: 'Generic CCNA firewall',
     year: 2024,
     era: 'Generic',
-    summary: '4 x Gigabit Ethernet (Gi0/0-0/3). Simple firewall used by the NetLab labs and office scenarios.',
+    summary: '4 x Gigabit Ethernet (Gi0/0-0/3). Simple firewall used by the PacketShala labs and office scenarios.',
     ports: range(4).map((i) => eth(`GigabitEthernet0/${i}`, GE)),
-    vendor: 'NetLab',
+    vendor: 'PacketShala',
   }),
   fwModel({
     id: 'ASA5506-X',
@@ -443,8 +443,8 @@ HW_MODELS.push(
     ports: sophosPorts(4, '10/100/1000 Mbps', GE),
     mgmt: SOPHOS_MGMT,
     aux: SOPHOS_AUX,
-    specs: [['Ports', '4 x GE copper, 1 x SFP'], ['Form factor', 'Desktop'], ['Management', 'Web admin (HTTPS) and console; NetLab uses its Cisco-style CLI']],
-    notes: 'Real Sophos Firewall OS is managed from a web GUI. NetLab gives this box the same Cisco-style firewall CLI and rules as the other firewalls.',
+    specs: [['Ports', '4 x GE copper, 1 x SFP'], ['Form factor', 'Desktop'], ['Management', 'Web admin (HTTPS) and console; PacketShala uses its Cisco-style CLI']],
+    notes: 'Real Sophos Firewall OS is managed from a web GUI. PacketShala gives this box the same Cisco-style firewall CLI and rules as the other firewalls.',
   }),
   fwModel({
     id: 'XGS107',
@@ -458,7 +458,7 @@ HW_MODELS.push(
     mgmt: SOPHOS_MGMT,
     aux: SOPHOS_AUX,
     specs: [['Ports', '8 x GE copper, 1 x SFP'], ['Form factor', 'Desktop']],
-    notes: 'Real Sophos Firewall OS is managed from a web GUI. NetLab gives this box the same Cisco-style firewall CLI and rules as the other firewalls.',
+    notes: 'Real Sophos Firewall OS is managed from a web GUI. PacketShala gives this box the same Cisco-style firewall CLI and rules as the other firewalls.',
   }),
   fwModel({
     id: 'XGS116',
@@ -472,7 +472,7 @@ HW_MODELS.push(
     mgmt: SOPHOS_MGMT,
     aux: SOPHOS_AUX,
     specs: [['Ports', '8 x GE copper (1 PoE), 1 x SFP'], ['Form factor', 'Desktop'], ['PoE', 'Port 8 (not simulated)']],
-    notes: 'Real Sophos Firewall OS is managed from a web GUI. NetLab gives this box the same Cisco-style firewall CLI and rules as the other firewalls.',
+    notes: 'Real Sophos Firewall OS is managed from a web GUI. PacketShala gives this box the same Cisco-style firewall CLI and rules as the other firewalls.',
   }),
   fwModel({
     id: 'XGS128',
@@ -486,12 +486,12 @@ HW_MODELS.push(
     mgmt: SOPHOS_MGMT,
     aux: SOPHOS_AUX,
     specs: [['Ports', '9 x 2.5 GE copper, 1 x SFP (transceiver sold separately)'], ['PoE', 'none'], ['Option', 'Sophos 5G module (not simulated)'], ['Form factor', 'Desktop']],
-    notes: 'Real Sophos Firewall OS is managed from a web GUI. NetLab gives this box the same Cisco-style firewall CLI and rules as the other firewalls.',
+    notes: 'Real Sophos Firewall OS is managed from a web GUI. PacketShala gives this box the same Cisco-style firewall CLI and rules as the other firewalls.',
   }),
 );
 
 // ---------------------------------------------------------------------------
-// end devices, wireless and WAN: the NetLab interfaces stay the same for every
+// end devices, wireless and WAN: the PacketShala interfaces stay the same for every
 // model (FastEthernet0, Wireless0 ...); the model changes the drawing, the
 // connector labels and the specification sheet.
 // ---------------------------------------------------------------------------
@@ -523,7 +523,7 @@ HW_MODELS.push(
   // printers
   host({ id: 'LJProM404dn', type: 'printer', name: 'HP LaserJet Pro M404dn', series: 'Office laser printer', year: 2019, era: 'Current', body: 'printer', vendor: 'HP', summary: 'Mono laser printer with Gigabit Ethernet - a typical shared office printer.', ports: [nic('Ethernet (RJ-45)')], aux: [{ type: 'usbb', label: 'USB 2.0 (B)' }], power: 'iec', specs: [['Type', 'Mono laser'], ['Network', 'Gigabit Ethernet'], ['Other', 'Hi-Speed USB 2.0']] }),
   host({ id: 'LJEntM507', type: 'printer', name: 'HP LaserJet Enterprise M507dn', series: 'Enterprise laser printer', year: 2019, era: 'Current', body: 'printer', vendor: 'HP', summary: 'Department laser printer with Gigabit Ethernet.', ports: [nic('Ethernet (RJ-45)')], aux: [{ type: 'usbb', label: 'USB (B)' }, { type: 'usb', label: 'USB host' }], power: 'iec', specs: [['Type', 'Mono laser, enterprise'], ['Network', 'Gigabit Ethernet']] }),
-  host({ id: 'BrotherL6200', type: 'printer', name: 'Brother HL-L6200DW', series: 'Business laser printer', year: 2017, era: 'Previous generation', body: 'printer', vendor: 'Brother', summary: 'Business laser printer with Ethernet and Wi-Fi (NetLab simulates the Ethernet port).', ports: [nic('Ethernet (RJ-45)', '10/100/1000 Mbps')], aux: [{ type: 'usbb', label: 'USB (B)' }], power: 'iec', specs: [['Type', 'Mono laser'], ['Network', 'Gigabit Ethernet, Wi-Fi (not simulated)']] }),
+  host({ id: 'BrotherL6200', type: 'printer', name: 'Brother HL-L6200DW', series: 'Business laser printer', year: 2017, era: 'Previous generation', body: 'printer', vendor: 'Brother', summary: 'Business laser printer with Ethernet and Wi-Fi (PacketShala simulates the Ethernet port).', ports: [nic('Ethernet (RJ-45)', '10/100/1000 Mbps')], aux: [{ type: 'usbb', label: 'USB (B)' }], power: 'iec', specs: [['Type', 'Mono laser'], ['Network', 'Gigabit Ethernet, Wi-Fi (not simulated)']] }),
   // IP cameras
   host({ id: 'HikDS2CD2143', type: 'ipcam', name: 'Hikvision DS-2CD2143G2-I', series: '4 MP dome camera', year: 2020, era: 'Current', body: 'dome', vendor: 'Hikvision', summary: 'Very common PoE dome camera for offices and shops.', ports: [nic('RJ-45 (PoE)', '10/100 Mbps')], aux: [{ type: 'reset', label: 'Reset' }], power: 'poe', specs: [['Resolution', '4 MP'], ['Power', 'PoE (802.3af) or 12 V DC'], ['Network', '10/100 Mbps RJ-45']] }),
   host({ id: 'AxisP3245', type: 'ipcam', name: 'Axis P3245-V', series: 'Fixed dome camera', year: 2018, era: 'Previous generation', body: 'dome', vendor: 'Axis', summary: 'Corporate-grade PoE dome camera.', ports: [nic('RJ-45 (PoE)', '10/100 Mbps')], aux: [{ type: 'reset', label: 'Control button' }], power: 'poe', specs: [['Resolution', '1080p'], ['Power', 'PoE'], ['Network', '10/100 Mbps RJ-45']] }),

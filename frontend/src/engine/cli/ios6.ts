@@ -92,7 +92,7 @@ export function registerIpv6(cmd: Reg) {
     const prefix = fmt6(prefix6(cidr.addr, cidr.len));
     o.ipv6Routes = o.ipv6Routes.filter((x) => !(x.prefix === prefix && x.len === cidr.len && x.iface === r.iface && x.nextHop === r.nextHop));
     o.ipv6Routes.push({ prefix, len: cidr.len, ...r });
-    if (!o.ipv6Routing) c.out.push('! NetLab note: "ipv6 unicast-routing" is off - this router will not forward IPv6 packets for others until you enable it.');
+    if (!o.ipv6Routing) c.out.push('! PacketShala note: "ipv6 unicast-routing" is off - this router will not forward IPv6 packets for others until you enable it.');
     bump(c);
   }, { devs: RT });
   cmd('config', 'no ipv6 route <word:p> <rest:x>', (c, a) => {
@@ -109,7 +109,7 @@ export function registerIpv6(cmd: Reg) {
     if (!o.ipv6Routing) return void c.out.push('% IPv6 routing not enabled');
     o.ospf6 = o.ospf6 || [];
     if (!o.ospf6.length) o.ospf6.push({ pid: Number(a.pid), passive: [] });
-    else if (o.ospf6[0].pid !== Number(a.pid)) c.out.push(`% NetLab simulates one OSPFv3 process per device; process ${o.ospf6[0].pid} is used.`);
+    else if (o.ospf6[0].pid !== Number(a.pid)) c.out.push(`% PacketShala simulates one OSPFv3 process per device; process ${o.ospf6[0].pid} is used.`);
     c.s.setMode('router6');
     bump(c);
   }, { devs: RT });
@@ -315,7 +315,7 @@ export function showIpv6Route(topo: Topology, d: Device, filter?: string): strin
     L.push(`${pad(r.code, 3)}${fmt6(r.prefix)}/${r.len} [${r.ad}/${r.metric}]`);
     L.push(...nhText(topo, d, r));
   }
-  if (!d.ios?.ipv6Routing) L.push('', '! NetLab note: "ipv6 unicast-routing" is not enabled - this device does not forward IPv6 packets.');
+  if (!d.ios?.ipv6Routing) L.push('', '! PacketShala note: "ipv6 unicast-routing" is not enabled - this device does not forward IPv6 packets.');
   return L.join('\n');
 }
 
@@ -358,8 +358,8 @@ export function doPing6(c: CliCtx, host: string, count: number, source?: string)
   c.out.push(r.results.join(''));
   const ok = r.results.filter((x) => x === '!').length;
   c.out.push(`Success rate is ${Math.round((ok / count) * 100)} percent (${ok}/${count})${ok ? ', round-trip min/avg/max = 0/1/2 ms' : ''}`);
-  if (!r.ok && r.reason) c.out.push(`! NetLab hint: ${r.reason}`);
-  else if (r.results[0] === '.' && ok) c.out.push('! NetLab note: the first packet was lost while Neighbor Discovery (NDP) resolved the next-hop MAC address.');
+  if (!r.ok && r.reason) c.out.push(`! PacketShala hint: ${r.reason}`);
+  else if (r.results[0] === '.' && ok) c.out.push('! PacketShala note: the first packet was lost while Neighbor Discovery (NDP) resolved the next-hop MAC address.');
   c.s.lastSim = { title: `ping ${dst} from ${c.d.name} (IPv6)`, steps: r.steps, ok: r.ok };
 }
 

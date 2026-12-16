@@ -1,10 +1,10 @@
-# Build NetLab.exe on a Windows computer of GitHub and publish it as a GitHub release.
+# Build PacketShala.exe on a Windows computer of GitHub and publish it as a GitHub release.
 #
-# How to use: GitHub > Actions > "Build and publish NetLab" > Run workflow.
+# How to use: GitHub > Actions > "Build and publish PacketShala" > Run workflow.
 # The version comes from backend/app/main.py (APP_VERSION); the release notes from
-# RELEASE_NOTES.md (or the text typed when starting the run). The NetLab app finds the
+# RELEASE_NOTES.md (or the text typed when starting the run). The PacketShala app finds the
 # new release with Settings > App & updates > Check for updates.
-name: Build and publish NetLab
+name: Build and publish PacketShala
 
 on:
   workflow_dispatch:
@@ -44,7 +44,7 @@ jobs:
                   raise SystemExit(f"{path} does not have version {v}: set the same version everywhere")
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"version={v}\n")
-          print("NetLab version", v)
+          print("PacketShala version", v)
 
       - name: Stop if this version is already released
         shell: bash
@@ -81,25 +81,25 @@ jobs:
         working-directory: backend
         run: python -m pytest -q
 
-      - name: Build NetLab.exe
+      - name: Build PacketShala.exe
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name NetLab `
-            --icon backend/packaging/netlab.ico --version-file backend/packaging/version_info.txt `
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name PacketShala `
+            --icon backend/packaging/packetshala.ico --version-file backend/packaging/version_info.txt `
             --paths backend --hidden-import app.main --hidden-import app.desktop --hidden-import app.assistant --hidden-import app.gemini --collect-submodules uvicorn `
             --collect-submodules anthropic --collect-submodules httpx2 --collect-data anthropic `
             --collect-all webview --collect-all clr_loader --collect-all pythonnet `
             --add-data "frontend/dist;frontend/dist" `
-            --distpath dist-exe --workpath build/exe backend/netlab_launcher.py
+            --distpath dist-exe --workpath build/exe backend/packetshala_launcher.py
 
       - name: Check the EXE (version resource and a test start)
         shell: pwsh
         run: |
           $v = "${{ steps.ver.outputs.version }}"
-          python -c "import sys; sys.path.insert(0, 'backend'); from app.desktop import exe_info; i = exe_info(open('dist-exe/NetLab.exe', 'rb').read()); print(i); assert i == {'ProductName': 'NetLab', 'ProductVersion': '$v'}, i"
-          $env:NETLAB_HEADLESS = "1"
-          $env:NETLAB_PORT = "8765"
-          $p = Start-Process -FilePath "dist-exe\NetLab.exe" -PassThru
+          python -c "import sys; sys.path.insert(0, 'backend'); from app.desktop import exe_info; i = exe_info(open('dist-exe/PacketShala.exe', 'rb').read()); print(i); assert i == {'ProductName': 'PacketShala', 'ProductVersion': '$v'}, i"
+          $env:PACKETSHALA_HEADLESS = "1"
+          $env:PACKETSHALA_PORT = "8765"
+          $p = Start-Process -FilePath "dist-exe\PacketShala.exe" -PassThru
           $ok = $false
           for ($i = 0; $i -lt 60 -and -not $ok; $i++) {
             Start-Sleep -Seconds 2
@@ -125,19 +125,19 @@ jobs:
             } catch { $ai = "AI endpoints failed: $_" }
           }
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-          if (-not $ok) { Get-Content dist-exe\NetLab-data\netlab.log -ErrorAction SilentlyContinue; throw "NetLab.exe did not start" }
-          if ($ai) { Get-Content dist-exe\NetLab-data\netlab.log -ErrorAction SilentlyContinue; throw $ai }
-          Write-Host "NetLab.exe $v starts, serves the app and the AI assistant reaches the Claude API"
+          if (-not $ok) { Get-Content dist-exe\PacketShala-data\packetshala.log -ErrorAction SilentlyContinue; throw "PacketShala.exe did not start" }
+          if ($ai) { Get-Content dist-exe\PacketShala-data\packetshala.log -ErrorAction SilentlyContinue; throw $ai }
+          Write-Host "PacketShala.exe $v starts, serves the app and the AI assistant reaches the Claude API"
 
-      - name: Make NetLab-Windows.zip
+      - name: Make PacketShala-Windows.zip
         shell: pwsh
         run: |
           $v = "${{ steps.ver.outputs.version }}"
           New-Item -ItemType Directory -Force -Path pkg | Out-Null
-          Copy-Item dist-exe\NetLab.exe pkg\
+          Copy-Item dist-exe\PacketShala.exe pkg\
           (Get-Content backend\packaging\RELEASE_README.txt -Raw).Replace("{VERSION}", $v) | Set-Content -Encoding utf8 pkg\README.txt
-          Compress-Archive -Path pkg\NetLab.exe, pkg\README.txt -DestinationPath NetLab-Windows.zip -CompressionLevel Optimal
-          Get-Item NetLab-Windows.zip | Select-Object Name, Length
+          Compress-Archive -Path pkg\PacketShala.exe, pkg\README.txt -DestinationPath PacketShala-Windows.zip -CompressionLevel Optimal
+          Get-Item PacketShala-Windows.zip | Select-Object Name, Length
 
       - name: Publish the release
         shell: bash
@@ -147,4 +147,4 @@ jobs:
         run: |
           v="${{ steps.ver.outputs.version }}"
           if [ -n "$NOTES" ]; then printf '%s\n' "$NOTES" > notes.md; else cp RELEASE_NOTES.md notes.md; fi
-          gh release create "v$v" NetLab-Windows.zip --title "NetLab $v" --notes-file notes.md --target "${{ github.sha }}"
+          gh release create "v$v" PacketShala-Windows.zip --title "PacketShala $v" --notes-file notes.md --target "${{ github.sha }}"

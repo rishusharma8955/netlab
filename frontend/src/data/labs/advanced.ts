@@ -583,7 +583,7 @@ UserPC  192.168.1.20 --Fa0/2--/`,
     ],
     steps: [
       'R1: `enable secret Str0ngEnable!`, `service password-encryption`, `banner motd #Authorized access only#`, `no ip domain-lookup`.',
-      'R1 SSH: `ip domain-name netlab.local`, `crypto key generate rsa modulus 2048`, `ip ssh version 2`, `username admin privilege 15 secret Adm1n!Pass`.',
+      'R1 SSH: `ip domain-name packetshala.local`, `crypto key generate rsa modulus 2048`, `ip ssh version 2`, `username admin privilege 15 secret Adm1n!Pass`.',
       'R1: `access-list 5 permit host 192.168.1.10`, then `line vty 0 4`, `login local`, `transport input ssh`, `access-class 5 in`, `exec-timeout 5 0`.',
       'R1 console: `line console 0`, `login local`, `exec-timeout 5 0`.',
       'SW1 user ports: `interface range fa0/1 - 2`, `switchport mode access`, `switchport port-security`, `switchport port-security maximum 1`, `switchport port-security mac-address sticky`, `switchport port-security violation restrict`.',
@@ -597,7 +597,7 @@ UserPC  192.168.1.20 --Fa0/2--/`,
 service password-encryption
 banner motd #Authorized access only#
 no ip domain-lookup
-ip domain-name netlab.local
+ip domain-name packetshala.local
 crypto key generate rsa modulus 2048
 ip ssh version 2
 username admin privilege 15 secret Adm1n!Pass
@@ -847,7 +847,7 @@ S  2001:DB8:2::/64 [1/0]
     expected: `R1#show ip route eigrp
 D        10.0.23.0/30 [90/3072] via 10.0.12.2, 00:00:12, GigabitEthernet0/1
 D     192.168.30.0/24 [90/3328] via 10.0.12.2, 00:00:12, GigabitEthernet0/1`,
-    errors: ['Different AS numbers - no adjacency (NetLab shows "AS number mismatch").', 'A wrong wildcard (0.0.0.255 for a /30 still works, 255.255.255.0 does not).', 'Making the router-to-router link passive - the neighbour disappears.'],
+    errors: ['Different AS numbers - no adjacency (PacketShala shows "AS number mismatch").', 'A wrong wildcard (0.0.0.255 for a /30 still works, 255.255.255.0 does not).', 'Making the router-to-router link passive - the neighbour disappears.'],
     start: eigrpNet(),
     checks: [
       { kind: 'eigrpNbr', device: 'R2', count: 2, label: 'R2 has 2 EIGRP neighbours' },

@@ -733,7 +733,7 @@ ip route 0.0.0.0 0.0.0.0 198.51.100.1 10    ! AD 10 - floating, used only if the
 \`\`\`
 When G0/1 goes down the primary route is removed from the table and the floating route is installed.
 
-**Limitation:** a static route only disappears if the *interface* goes down. If the ISP fails further away, real routers use **IP SLA + track** to remove the route - NetLab does not simulate IP SLA. Also, real IOS needs route-maps (\`match interface\`) to choose the NAT rule per ISP; NetLab picks the "interface ... overload" rule that matches the exit interface.`,
+**Limitation:** a static route only disappears if the *interface* goes down. If the ISP fails further away, real routers use **IP SLA + track** to remove the route - PacketShala does not simulate IP SLA. Also, real IOS needs route-maps (\`match interface\`) to choose the NAT rule per ISP; PacketShala picks the "interface ... overload" rule that matches the exit interface.`,
   limitations: 'Failover is detected only by interface state (no IP SLA). Per-ISP NAT selection is approximated (see design notes).',
   spec: {
     devices: [at('ISP1', 'internet', 0.8, 0, 'ISP1'), at('ISP2', 'internet', 3.2, 0, 'ISP2'), at('R1', 'router', 2, 1), at('SW1', 'switch', 2, 2), at('PC1', 'pc', 1.4, 3.1), at('PC2', 'pc', 2.6, 3.1)],
@@ -840,7 +840,7 @@ So if the web server is compromised, it still cannot open connections into the L
 
 **Port security** (\`maximum 1\`, \`sticky\`, \`violation restrict\`) stops users plugging in extra switches or rogue devices. Unused ports are shut down.
 
-NetLab's firewall is a simplified model (zones, levels, a rule table) - not a full ASA/FTD.`,
+PacketShala's firewall is a simplified model (zones, levels, a rule table) - not a full ASA/FTD.`,
   limitations: 'Simplified firewall model (zones + security levels + rule table, stateful replies). Not ASA/FTD syntax.',
   spec: {
     devices: [at('Internet', 'internet', 2, 0), at('FW1', 'firewall', 2, 1), at('SW2', 'switch', 3.6, 1), at('Server1', 'server', 4.6, 1, 'WebSrv'), at('SW1', 'switch', 2, 2.1), at('PC1', 'pc', 1.4, 3.2), at('PC2', 'pc', 2.6, 3.2)],

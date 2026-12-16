@@ -116,20 +116,20 @@ REST characteristics: **client-server**, **stateless** (each request contains ev
 
 HTTP status codes: **200 OK**, 201 Created, 204 No Content, **400** Bad Request, **401** Unauthorized, **403** Forbidden, **404** Not Found, 500 Internal Server Error.
 
-Fun fact: NetLab itself has a REST API - the frontend uses GET/POST/PUT/DELETE on /api/projects, /api/notes, etc.`,
+Fun fact: PacketShala itself has a REST API - the frontend uses GET/POST/PUT/DELETE on /api/projects, /api/notes, etc.`,
       hi: `**REST API** HTTP methods use karta hai: **GET** = padhna, **POST** = banana, **PUT/PATCH** = update, **DELETE** = mitaana. REST **stateless** hai.
 
 Status codes: 200 OK, 201 Created, 400 galat request, 401 login nahi, 403 permission nahi, 404 nahi mila, 500 server error.
 
-NetLab khud REST API use karta hai (/api/notes, /api/projects).`,
-      example: 'GET http://127.0.0.1:8000/api/health returns {"ok": true, "version": "1.6.3", ...} - open it in your browser while NetLab runs.',
+PacketShala khud REST API use karta hai (/api/notes, /api/projects).`,
+      example: 'GET http://127.0.0.1:8000/api/health returns {"ok": true, "version": "1.7.0", ...} - open it in your browser while PacketShala runs.',
       mistakes: ['Using GET to change data.', 'Confusing 401 (not authenticated) and 403 (not allowed).'],
       quiz: [
         { q: 'Which HTTP method creates a new resource?', o: ['GET', 'POST', 'DELETE', 'HEAD'], a: 1, e: 'POST = Create.' },
         { q: 'What does HTTP status 404 mean?', o: ['Unauthorized', 'Not Found', 'Server error', 'Created'], a: 1, e: '404 Not Found.' },
         { q: 'What does "stateless" mean for REST?', o: ['The server stores sessions', 'Each request carries all information needed', 'No authentication is used', 'Only GET is allowed'], a: 1, e: 'No client context is stored between requests.' },
       ],
-      exercise: 'With NetLab running, open http://127.0.0.1:8000/docs and try the GET /api/health endpoint.',
+      exercise: 'With PacketShala running, open http://127.0.0.1:8000/docs and try the GET /api/health endpoint.',
     },
     {
       id: 'm6-json',
@@ -155,7 +155,7 @@ Other formats: **XML** (tags, used by NETCONF) and **YAML** (indentation-based, 
       hi: `**JSON** REST API ka data format hai: \`{ }\` = object (key: value), \`[ ]\` = array. Strings **double quotes** mein, true/false/null chhote letters mein, last item ke baad comma nahi.
 
 XML (tags) aur YAML (indentation) doosre formats hain.`,
-      example: 'NetLab "Export" saves your topology as JSON - open the .json file in Notepad to see devices, interfaces and links.',
+      example: 'PacketShala "Export" saves your topology as JSON - open the .json file in Notepad to see devices, interfaces and links.',
       mistakes: ["Single quotes ('R1') - invalid JSON.", 'Trailing comma after the last item.', 'Writing True/False instead of true/false.'],
       quiz: [
         { q: 'Which is valid JSON?', o: ["{'name': 'R1'}", '{"name": "R1",}', '{"name": "R1", "up": true}', '{name: "R1"}'], a: 2, e: 'Double-quoted keys/strings, lowercase true, no trailing comma.' },
@@ -221,7 +221,7 @@ CCNA mein bas simple Python/JSON **padh ke samajhna** aana chahiye.`,
         { q: 'Which Python library is commonly used to send CLI commands over SSH to network devices?', o: ['requests', 'Netmiko', 'pandas', 'flask'], a: 1, e: 'Netmiko wraps SSH sessions to network devices.' },
         { q: 'In Python, what type is {"R1": "10.0.0.1"}?', o: ['List', 'Tuple', 'Dictionary', 'String'], a: 2, e: 'Curly braces with key: value = dictionary.' },
       ],
-      exercise: 'Read the backend file backend/app/main.py in the NetLab folder and find one GET endpoint and what it returns.',
+      exercise: 'Read the backend file backend/app/main.py in the PacketShala folder and find one GET endpoint and what it returns.',
     },
   ],
 };

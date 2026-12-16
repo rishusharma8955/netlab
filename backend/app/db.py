@@ -1,7 +1,7 @@
-"""SQLite storage for NetLab.
+"""SQLite storage for PacketShala.
 
-The database file lives in backend/data/netlab.db (override with the
-NETLAB_DB environment variable). Tables are created automatically on start.
+The database file lives in backend/data/packetshala.db (override with the
+PACKETSHALA_DB environment variable). Tables are created automatically on start.
 """
 from __future__ import annotations
 
@@ -14,7 +14,25 @@ from pathlib import Path
 from typing import Any, Iterator
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-DB_PATH = Path(os.environ.get("NETLAB_DB", str(DATA_DIR / "netlab.db")))
+DB_PATH = Path(os.environ.get("PACKETSHALA_DB", str(DATA_DIR / "packetshala.db")))
+
+
+def _rename_old_db(path: Path) -> None:
+    """Up to 1.6.x the app was called NetLab and its database netlab.db: rename it once."""
+    old = path.with_name("netlab.db")
+    if path.name != "packetshala.db" or path.exists() or not old.exists():
+        return
+    try:
+        for suffix in ("", "-wal", "-shm", "-journal"):
+            if Path(str(old) + suffix).exists():
+                Path(str(old) + suffix).rename(Path(str(path) + suffix))
+    except OSError:
+        pass
+
+
+_rename_old_db(DB_PATH)
+if not DB_PATH.exists() and DB_PATH.with_name("netlab.db").exists():  # renaming failed: keep using the old file
+    DB_PATH = DB_PATH.with_name("netlab.db")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects (

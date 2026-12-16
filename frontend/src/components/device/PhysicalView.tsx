@@ -1,4 +1,4 @@
-// Physical view: an original NetLab drawing of the device front panel built from
+// Physical view: an original PacketShala drawing of the device front panel built from
 // the hardware catalogue. Port LEDs, plugged cables and power state are live.
 import { useMemo, useState } from 'react';
 import { Maximize2, Power } from 'lucide-react';
@@ -145,7 +145,7 @@ export function PhysicalTab({ dev }: { dev: Device }) {
   const st = getState(topo);
   const ports = useMemo(() => (hw ? hardwarePorts(hw) : []), [hw]);
   const infos = useMemo(() => new Map(ports.map((p) => [p.name, portInfo(topo, st, dev, p)])), [topo, st, dev, ports]);
-  if (!hw || !model) return <Callout>This device type has no physical model in NetLab.</Callout>;
+  if (!hw || !model) return <Callout>This device type has no physical model in PacketShala.</Callout>;
   const on = !hw.off;
   const locked = mission?.kind === 'exam';
   const logical = model.power === 'none';
@@ -326,7 +326,7 @@ export function PhysicalTab({ dev }: { dev: Device }) {
           </dl>
         )}
         {model.notes && <p className="mb-2 text-xs text-warn">{model.notes}</p>}
-        {!IOS_TYPES.has(dev.type) && <p className="mb-2 text-xs text-muted">For this device type the NetLab interface names stay the same on every model ({simPorts.map((p) => p.name).join(', ')}); the model changes the drawing, labels and specification only.</p>}
+        {!IOS_TYPES.has(dev.type) && <p className="mb-2 text-xs text-muted">For this device type the PacketShala interface names stay the same on every model ({simPorts.map((p) => p.name).join(', ')}); the model changes the drawing, labels and specification only.</p>}
         <div className="flex flex-wrap items-center gap-2">
           <Select value={modelPick || hw.model} onChange={(e) => setModelPick(e.target.value)} disabled={locked}>
             {modelsFor(dev.type).map((m) => (
@@ -396,7 +396,7 @@ export function PhysicalTab({ dev }: { dev: Device }) {
 function Disclaimer() {
   return (
     <p className="text-[11px] text-muted">
-      Drawings are original NetLab illustrations, not product photos. Port names, counts, labels and slot numbering follow each model's public specifications; every model runs the same NetLab logical engine, so features do not differ between models. Product names are trademarks of their owners (Cisco, Sophos, Dell, HP, HPE, Lenovo, Brother, Hikvision, Axis, Linksys, TP-Link); NetLab is not affiliated with them.
+      Drawings are original PacketShala illustrations, not product photos. Port names, counts, labels and slot numbering follow each model's public specifications; every model runs the same PacketShala logical engine, so features do not differ between models. Product names are trademarks of their owners (Cisco, Sophos, Dell, HP, HPE, Lenovo, Brother, Hikvision, Axis, Linksys, TP-Link); PacketShala is not affiliated with them.
     </p>
   );
 }

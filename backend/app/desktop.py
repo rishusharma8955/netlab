@@ -1,16 +1,16 @@
-"""Desktop-app helpers: app info and installing an update of NetLab.exe.
+"""Desktop-app helpers: app info and installing an update of PacketShala.exe.
 
 Two ways to get an update:
-* "Install update from file": the user picks NetLab.exe / NetLab-Windows.zip.
-* "Check for updates": NetLab asks GitHub for the latest release of
-  UPDATE_REPO and downloads its NetLab-Windows.zip. GitHub is contacted only
+* "Install update from file": the user picks PacketShala.exe / PacketShala-Windows.zip.
+* "Check for updates": PacketShala asks GitHub for the latest release of
+  UPDATE_REPO and downloads its PacketShala-Windows.zip. GitHub is contacted only
   when the user presses the button.
 
-Only active inside the Windows NetLab.exe (the launcher sets NETLAB_EXE).
-An update is a newer NetLab.exe (or the NetLab-Windows.zip that contains it).
+Only active inside the Windows PacketShala.exe (the launcher sets PACKETSHALA_EXE).
+An update is a newer PacketShala.exe (or the PacketShala-Windows.zip that contains it).
 The new file is saved next to the running EXE, a tiny batch script waits for
-NetLab to close, swaps the files and starts the new version. The data folder
-(NetLab-data) is not touched, so progress, notes and labs are kept.
+PacketShala to close, swaps the files and starts the new version. The data folder
+(PacketShala-data) is not touched, so progress, notes and labs are kept.
 """
 from __future__ import annotations
 
@@ -33,12 +33,12 @@ from fastapi import APIRouter, HTTPException, Request
 router = APIRouter(prefix="/api/app")
 
 # where released versions are published (GitHub releases, public repository)
-UPDATE_REPO = os.environ.get("NETLAB_UPDATE_REPO", "rishusharma8955/netlab")
-UA = {"User-Agent": "NetLab-updater", "Accept": "application/vnd.github+json"}
+UPDATE_REPO = os.environ.get("PACKETSHALA_UPDATE_REPO", "rishusharma8955/netlab")
+UA = {"User-Agent": "PacketShala-updater", "Accept": "application/vnd.github+json"}
 
 
 def exe_path() -> Path | None:
-    p = os.environ.get("NETLAB_EXE")
+    p = os.environ.get("PACKETSHALA_EXE")
     return Path(p) if p else None
 
 
@@ -83,13 +83,13 @@ class UpdateError(Exception):
     pass
 
 
-# The app is being renamed to PacketShala: an update may be either product,
-# and a PacketShala update replaces NetLab.exe with PacketShala.exe.
-PRODUCTS = ("NetLab", "PacketShala")
+# The app was called NetLab up to version 1.6.x. A PacketShala update installed
+# over NetLab.exe replaces it with PacketShala.exe (see update_target).
+PRODUCTS = ("PacketShala", "NetLab")
 
 
 def stage_update(data: bytes, current: str, exe: Path) -> dict:
-    """Check that data is a NetLab.exe (or a ZIP with one) and save it as NetLab.new.exe."""
+    """Check that data is a PacketShala.exe (or a ZIP with one) and save it as PacketShala.new.exe."""
     if data[:2] == b"PK":
         try:
             z = zipfile.ZipFile(io.BytesIO(data))
@@ -98,28 +98,28 @@ def stage_update(data: bytes, current: str, exe: Path) -> dict:
                 (n for n in names if n.lower().endswith("netlab.exe")), None
             )
             if not name:
-                raise UpdateError("This ZIP does not contain NetLab.exe.")
+                raise UpdateError("This ZIP does not contain PacketShala.exe.")
             data = z.read(name)
         except zipfile.BadZipFile:
             raise UpdateError("The ZIP file is damaged. Download it again.")
     if data[:2] != b"MZ" or len(data) < 1_000_000:
-        raise UpdateError("This is not a NetLab.exe file.")
+        raise UpdateError("This is not a PacketShala.exe file.")
     meta = exe_info(data)
     if meta.get("ProductName") not in PRODUCTS:
-        raise UpdateError("This EXE is not NetLab. Choose NetLab.exe or NetLab-Windows.zip.")
+        raise UpdateError("This EXE is not PacketShala. Choose PacketShala.exe or PacketShala-Windows.zip.")
     new_v = meta.get("ProductVersion", "?")
-    (exe.parent / "NetLab.new.exe").write_bytes(data)
+    (exe.parent / "PacketShala.new.exe").write_bytes(data)
     return {"ok": True, "current": current, "new": new_v, "newer": _ver(new_v) > _ver(current), "product": meta.get("ProductName")}
 
 
 @router.post("/update")
 async def upload_update(request: Request):
-    """Body = the raw bytes of NetLab.exe or NetLab-Windows.zip."""
+    """Body = the raw bytes of PacketShala.exe or PacketShala-Windows.zip."""
     from .main import APP_VERSION
 
     exe = exe_path()
     if not exe:
-        raise HTTPException(400, "Updates can be installed only in the NetLab.exe desktop app. With START.bat, copy the new files instead.")
+        raise HTTPException(400, "Updates can be installed only in the PacketShala.exe desktop app. With START.bat, copy the new files instead.")
     try:
         return stage_update(await request.body(), APP_VERSION, exe)
     except UpdateError as e:
@@ -209,7 +209,7 @@ def download_update():
 
     exe = exe_path()
     if not exe:
-        raise HTTPException(400, "Online update works only in the NetLab.exe desktop app.")
+        raise HTTPException(400, "Online update works only in the PacketShala.exe desktop app.")
     with _dl_lock:
         if _dl["state"] in ("downloading", "checking"):
             return dict(_dl)
@@ -218,7 +218,7 @@ def download_update():
         except UpdateError as e:
             raise HTTPException(502, str(e))
         if not rel["asset"]:
-            raise HTTPException(502, "The latest release has no NetLab-Windows.zip to download.")
+            raise HTTPException(502, "The latest release has no PacketShala-Windows.zip to download.")
         _dl.update(state="downloading", done=0, total=rel["asset"]["size"], error=None, result=None, version=rel["version"])
         threading.Thread(target=_download, args=(rel["asset"]["url"], rel["asset"]["size"], APP_VERSION, exe), daemon=True).start()
         return dict(_dl)
@@ -230,7 +230,7 @@ def update_status():
 
 
 def update_target(exe: Path, product: str | None) -> Path:
-    """Where the new EXE goes: NetLab.exe becomes PacketShala.exe when the update is PacketShala."""
+    """Where the new EXE goes: NetLab.exe (the old name) becomes PacketShala.exe when the update is PacketShala."""
     if product == "PacketShala" and exe.name.lower() == "netlab.exe":
         return exe.parent / "PacketShala.exe"
     return exe
@@ -270,15 +270,15 @@ def update_script(new: Path, exe: Path, target: Path | None = None) -> bytes:
 @router.post("/update/apply")
 def apply_update():
     exe = exe_path()
-    new = exe.parent / "NetLab.new.exe" if exe else None
+    new = exe.parent / "PacketShala.new.exe" if exe else None
     if not exe or not new or not new.exists():
         raise HTTPException(400, "No update has been uploaded.")
-    bat = exe.parent / "NetLab-update.bat"
+    bat = exe.parent / "PacketShala-update.bat"
     target = update_target(exe, exe_info(new.read_bytes()).get("ProductName"))
     bat.write_bytes(update_script(new, exe, target))
     env = dict(os.environ)
     env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"  # the new EXE must unpack itself afresh
-    for k in ("NETLAB_EXE", "NETLAB_DIST", "NETLAB_DB"):
+    for k in ("PACKETSHALA_EXE", "PACKETSHALA_DIST", "PACKETSHALA_DB", "NETLAB_EXE", "NETLAB_DIST", "NETLAB_DB"):
         env.pop(k, None)
     flags = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED_PROCESS | NEW_PROCESS_GROUP | NO_WINDOW
     subprocess.Popen(["cmd", "/c", str(bat)], cwd=str(exe.parent), env=env, creationflags=flags, close_fds=True)

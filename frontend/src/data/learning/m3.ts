@@ -119,7 +119,7 @@ ip route 0.0.0.0 0.0.0.0 198.51.100.1 5       ! backup ISP (AD 5) - floats
 \`\`\`
 If the primary next hop's interface goes **down**, the primary is removed and the floating route is installed. To back up an **OSPF** route (AD 110) the floating static needs AD > 110, e.g. 115.
 
-Note: a static route only disappears if its **exit interface goes down** (or the next hop becomes unresolvable). Failures further away need IP SLA tracking (not simulated in NetLab).`,
+Note: a static route only disappears if its **exit interface goes down** (or the next hop becomes unresolvable). Failures further away need IP SLA tracking (not simulated in PacketShala).`,
       hi: `**Floating static route** ek **backup** route hai jiska **AD zyada** hota hai (jaise 5), isliye primary ke rehte table mein nahi aata. Primary ka interface down hote hi backup aa jaata hai.
 
 OSPF route (110) ka backup banana ho to AD 110 se zyada rakho (jaise 115).`,

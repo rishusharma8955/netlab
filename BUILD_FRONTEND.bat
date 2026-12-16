@@ -10,5 +10,5 @@ if not exist node_modules (
 echo Building ...
 call npm run build || (echo [ERROR] build failed & pause & exit /b 1)
 echo.
-echo Done. Start NetLab with START.bat
+echo Done. Start PacketShala with START.bat
 pause

@@ -1,6 +1,6 @@
 // Quiz bank = all topic quizzes from the learning modules + extra exam-style
 // questions below. All questions are original practice questions written for
-// NetLab - they are NOT real Cisco exam questions.
+// PacketShala - they are NOT real Cisco exam questions.
 import type { QuizQ } from './types';
 import { ALL_TOPICS, MODULES } from './learning';
 
