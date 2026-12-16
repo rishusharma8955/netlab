@@ -83,12 +83,20 @@ class UpdateError(Exception):
     pass
 
 
+# The app is being renamed to PacketShala: an update may be either product,
+# and a PacketShala update replaces NetLab.exe with PacketShala.exe.
+PRODUCTS = ("NetLab", "PacketShala")
+
+
 def stage_update(data: bytes, current: str, exe: Path) -> dict:
     """Check that data is a NetLab.exe (or a ZIP with one) and save it as NetLab.new.exe."""
     if data[:2] == b"PK":
         try:
             z = zipfile.ZipFile(io.BytesIO(data))
-            name = next((n for n in z.namelist() if n.lower().endswith("netlab.exe")), None)
+            names = z.namelist()
+            name = next((n for n in names if n.lower().endswith("packetshala.exe")), None) or next(
+                (n for n in names if n.lower().endswith("netlab.exe")), None
+            )
             if not name:
                 raise UpdateError("This ZIP does not contain NetLab.exe.")
             data = z.read(name)
@@ -97,11 +105,11 @@ def stage_update(data: bytes, current: str, exe: Path) -> dict:
     if data[:2] != b"MZ" or len(data) < 1_000_000:
         raise UpdateError("This is not a NetLab.exe file.")
     meta = exe_info(data)
-    if meta.get("ProductName") != "NetLab":
+    if meta.get("ProductName") not in PRODUCTS:
         raise UpdateError("This EXE is not NetLab. Choose NetLab.exe or NetLab-Windows.zip.")
     new_v = meta.get("ProductVersion", "?")
     (exe.parent / "NetLab.new.exe").write_bytes(data)
-    return {"ok": True, "current": current, "new": new_v, "newer": _ver(new_v) > _ver(current)}
+    return {"ok": True, "current": current, "new": new_v, "newer": _ver(new_v) > _ver(current), "product": meta.get("ProductName")}
 
 
 @router.post("/update")
@@ -221,21 +229,39 @@ def update_status():
     return dict(_dl)
 
 
-def update_script(new: Path, exe: Path) -> bytes:
-    """Batch file: wait until NetLab has closed, swap the EXE, start the new one, delete itself."""
+def update_target(exe: Path, product: str | None) -> Path:
+    """Where the new EXE goes: NetLab.exe becomes PacketShala.exe when the update is PacketShala."""
+    if product == "PacketShala" and exe.name.lower() == "netlab.exe":
+        return exe.parent / "PacketShala.exe"
+    return exe
+
+
+def update_script(new: Path, exe: Path, target: Path | None = None) -> bytes:
+    """Batch file: wait until the app has closed, swap the EXE, start the new one, delete itself."""
+    target = target or exe
+    if target == exe:  # same name: the move succeeds once the running EXE has closed
+        swap = f'move /y "{new}" "{exe}" >nul 2>&1\r\nif not errorlevel 1 goto start\r\n'
+    else:  # new name: move the new EXE in, then delete the old one (possible once it has closed)
+        swap = (  # the new file is put in place first, so a failure never leaves the user without the app
+            f'if exist "{new}" move /y "{new}" "{target}" >nul 2>&1\r\n'
+            f'if exist "{new}" goto again\r\n'
+            f'del /f /q "{exe}" >nul 2>&1\r\n'
+            f'if exist "{exe}" goto again\r\n'
+            "goto start\r\n"
+            ":again\r\n"
+        )
     text = (
         "@echo off\r\n"
         "chcp 65001 >nul\r\n"  # paths may contain non-English letters
         "set N=0\r\n"
         ":wait\r\n"
         "ping -n 2 127.0.0.1 >nul\r\n"  # 1 s delay ("timeout" fails without a console)
-        f'move /y "{new}" "{exe}" >nul 2>&1\r\n'
-        "if not errorlevel 1 goto start\r\n"
-        "set /a N+=1\r\n"
+        + swap
+        + "set /a N+=1\r\n"
         "if %N% lss 60 goto wait\r\n"
         "exit /b 1\r\n"
         ":start\r\n"
-        f'start "" "{exe}"\r\n'
+        f'start "" "{target}"\r\n'
         '(goto) 2>nul & del "%~f0"\r\n'
     )
     return text.encode("utf-8")  # bytes: exactly one CR LF per line
@@ -248,10 +274,11 @@ def apply_update():
     if not exe or not new or not new.exists():
         raise HTTPException(400, "No update has been uploaded.")
     bat = exe.parent / "NetLab-update.bat"
-    bat.write_bytes(update_script(new, exe))
+    target = update_target(exe, exe_info(new.read_bytes()).get("ProductName"))
+    bat.write_bytes(update_script(new, exe, target))
     env = dict(os.environ)
     env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"  # the new EXE must unpack itself afresh
-    for k in ("NETLAB_EXE", "NETLAB_DIST"):
+    for k in ("NETLAB_EXE", "NETLAB_DIST", "NETLAB_DB"):
         env.pop(k, None)
     flags = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED_PROCESS | NEW_PROCESS_GROUP | NO_WINDOW
     subprocess.Popen(["cmd", "/c", str(bat)], cwd=str(exe.parent), env=env, creationflags=flags, close_fds=True)

@@ -92,6 +92,17 @@ def test_desktop_update(tmp_path, monkeypatch):
         z.writestr("NetLab.exe", _fake_exe("1.0.0"))
     r = c.post("/api/app/update", content=buf.getvalue()).json()
     assert r["new"] == "1.0.0" and r["newer"] is False
+    # the app is being renamed: a PacketShala update (zip with PacketShala.exe) is accepted too
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("README.txt", "x")
+        z.writestr("PacketShala.exe", _fake_exe("1.7.0", "PacketShala"))
+    r = c.post("/api/app/update", content=buf.getvalue()).json()
+    assert r["new"] == "1.7.0" and r["product"] == "PacketShala"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("Other.exe", _fake_exe("1.7.0", "PacketShala"))
+    assert c.post("/api/app/update", content=buf.getvalue()).status_code == 400
 
 
 def test_real_exe_version():
@@ -108,6 +119,20 @@ def test_update_script():
     b = update_script(Path("C:/NetLab/NetLab.new.exe"), Path("C:/NetLab/NetLab.exe"))
     assert b"\r\r" not in b and b.count(b"\r\n") == b.count(b"\n")
     assert b"move /y" in b and b"timeout" not in b and b.startswith(b"@echo off")
+
+
+def test_update_rename_to_packetshala():
+    from app.desktop import update_script, update_target
+
+    exe = Path("C:/NetLab/NetLab.exe")
+    assert update_target(exe, "NetLab") == exe
+    assert update_target(exe, "PacketShala") == Path("C:/NetLab/PacketShala.exe")
+    assert update_target(Path("C:/x/Mine.exe"), "PacketShala") == Path("C:/x/Mine.exe")  # a renamed EXE keeps its name
+    b = update_script(Path("C:/NetLab/NetLab.new.exe"), exe, Path("C:/NetLab/PacketShala.exe")).decode()
+    assert b.count("\r\n") == b.count("\n") and "\r\r" not in b
+    # the new EXE is moved in before the old one is deleted, and only the new one is started
+    assert b.index('move /y "C:/NetLab/NetLab.new.exe" "C:/NetLab/PacketShala.exe"') < b.index('del /f /q "C:/NetLab/NetLab.exe"')
+    assert 'start "" "C:/NetLab/PacketShala.exe"' in b and 'start "" "C:/NetLab/NetLab.exe"' not in b
 
 
 def test_online_update(tmp_path, monkeypatch):

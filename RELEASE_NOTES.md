@@ -1,4 +1,8 @@
-**What is new in 1.6.2**
+**What is new in 1.6.3**
+
+- Preparation for the new name: NetLab is being renamed to **PacketShala**. This update teaches the updater to accept the PacketShala release, so the next update arrives with one click. When it is installed, NetLab.exe is replaced by PacketShala.exe in the same folder and your data moves along automatically. If you made a desktop shortcut to NetLab.exe, make a new one to PacketShala.exe after that update.
+
+**Also in 1.6.2**
 
 - Fix: new Gemini API keys from Google AI Studio start with **AQ.** (older ones with AIza). NetLab refused them with "That does not look like a Gemini API key"; both kinds are accepted now.
 
