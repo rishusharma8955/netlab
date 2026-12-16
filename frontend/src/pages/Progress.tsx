@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useStats } from '../lib/stats';
 import { useApp } from '../lib/store';
@@ -6,18 +7,24 @@ import { ALL_LABS } from '../data/labs';
 import { TROUBLE } from '../data/trouble';
 import { Card, Empty, PageHeader, Progress, Badge } from '../components/ui';
 import { ChartTip, fmtHours } from './Dashboard';
+import { api } from '../lib/api';
 
 const axis = { fontSize: 11, fill: 'var(--color-muted)' };
 
 export function ProgressPage() {
   const s = useStats();
   const { topics, labs } = useApp();
+  const backendOk = useApp((st) => st.backendOk);
+  const [dbFile, setDbFile] = useState<string | null>(null);
+  useEffect(() => {
+    if (backendOk) api.health().then((h) => setDbFile(h.db)).catch(() => undefined);
+  }, [backendOk]);
   const daily = s.activity.series.map((d) => ({ day: d.day.slice(5), minutes: d.minutes }));
   const quizSeries = [...s.quizzes].reverse().slice(-30).map((a, i) => ({ n: `#${i + 1}`, percent: a.percent, title: a.title }));
   const activeDays = s.activity.series.filter((d) => d.minutes > 0).length;
   return (
     <div className="mx-auto max-w-6xl p-6">
-      <PageHeader title="Progress Reports" subtitle="Everything is stored locally in the SQLite database (backend/data/packetshala.db)." />
+      <PageHeader title="Progress Reports" subtitle={`Everything is stored locally in the SQLite database (${dbFile ?? 'packetshala.db'}).`} />
       <div className="grid gap-4 md:grid-cols-4">
         <Card title="CCNA progress">
           <div className="text-3xl font-bold tabular-nums">{s.progress}%</div>
