@@ -125,17 +125,18 @@ def test_update_rename_to_packetshala():
     from app.desktop import update_script, update_target
 
     old = Path("C:/Apps/NetLab.exe")  # installed before the rename
+    new = Path("C:/Apps/PacketShala.new.exe")
+    target = Path("C:/Apps/PacketShala.exe")
     assert update_target(old, "NetLab") == old
-    assert update_target(old, "PacketShala") == Path("C:/Apps/PacketShala.exe")
-    new = Path("C:/Apps/PacketShala.exe")
-    assert update_target(new, "PacketShala") == new
+    assert update_target(old, "PacketShala") == target
+    assert update_target(target, "PacketShala") == target
     assert update_target(Path("C:/x/Mine.exe"), "PacketShala") == Path("C:/x/Mine.exe")  # a renamed EXE keeps its name
-    b = update_script(Path("C:/Apps/PacketShala.new.exe"), old, Path("C:/Apps/PacketShala.exe")).decode()
+    b = update_script(new, old, target).decode()
     assert b.count("\r\n") == b.count("\n") and "\r\r" not in b
     # the new EXE is moved in before the old one is deleted, and only the new one is started
-    assert b.index('move /y "C:/Apps/PacketShala.new.exe" "C:/Apps/PacketShala.exe"') < b.index('del /f /q "C:/Apps/NetLab.exe"')
-    assert 'start "" "C:/Apps/PacketShala.exe"' in b and 'start "" "C:/Apps/NetLab.exe"' not in b
-
+    # (str() of a path uses \ on Windows and / elsewhere, as the script does)
+    assert b.index(f'move /y "{new}" "{target}"') < b.index(f'del /f /q "{old}"')
+    assert f'start "" "{target}"' in b and f'start "" "{old}"' not in b
 
 def test_data_from_netlab_days(tmp_path, monkeypatch):
     """Data of NetLab 1.6.x (NetLab-data, netlab.db, old backups, old EXE names) is taken over."""
@@ -150,7 +151,10 @@ def test_data_from_netlab_days(tmp_path, monkeypatch):
     # database file
     d = tmp_path / "data"
     d.mkdir()
-    sqlite3.connect(d / "netlab.db").execute("CREATE TABLE t (x)").connection.commit()
+    con = sqlite3.connect(d / "netlab.db")
+    con.execute("CREATE TABLE t (x)")
+    con.commit()
+    con.close()  # Windows cannot rename an open file
     db._rename_old_db(d / "packetshala.db")
     assert (d / "packetshala.db").exists() and not (d / "netlab.db").exists()
     db._rename_old_db(d / "packetshala.db")  # second start: nothing to do
