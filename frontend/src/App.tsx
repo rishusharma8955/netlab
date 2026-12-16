@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, Network, Settings2, FlaskConical, GraduationCap, Calculator, Wrench, ListChecks, Building2, BarChart3, Settings, BookText, NotebookPen, AlertTriangle, CheckCircle2, Info, XCircle,
+  LayoutDashboard, Network, Settings2, FlaskConical, GraduationCap, Calculator, Wrench, ListChecks, Building2, BarChart3, Settings, BookText, NotebookPen, AlertTriangle, CheckCircle2, Info, XCircle, Pin, PinOff,
 } from 'lucide-react';
 import { useApp } from './lib/store';
 import { api } from './lib/api';
@@ -21,7 +21,7 @@ import { ProgressPage } from './pages/Progress';
 import { SettingsPage } from './pages/Settings';
 import { AssistantButton, AssistantPanel } from './components/Assistant';
 
-export const VERSION = '1.7.0';
+export const VERSION = '1.7.1';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -39,40 +39,90 @@ const NAV = [
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
+const SIDEBAR_KEY = 'netlab.sidebar';
+
+/**
+ * Left navigation. By default it is a narrow strip of icons, so the simulator gets the room;
+ * it opens over the page while the mouse is on it. The pin keeps it open all the time.
+ */
 function Sidebar() {
+  const [pinned, setPinned] = useState(() => localStorage.getItem(SIDEBAR_KEY) === 'pinned');
+  const [hover, setHover] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const open = pinned || hover;
+  const togglePin = () => {
+    const v = !pinned;
+    setPinned(v);
+    setHover(false);
+    localStorage.setItem(SIDEBAR_KEY, v ? 'pinned' : 'auto');
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
   return (
-    <aside className="flex w-56 shrink-0 flex-col border-r border-line bg-panel">
-      <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden>
-          <rect width="32" height="32" rx="6" className="fill-accent" />
-          <circle cx="9" cy="10" r="3" fill="white" /><circle cx="23" cy="10" r="3" fill="white" /><circle cx="16" cy="23" r="3" fill="white" />
-          <path d="M9 10 L23 10 L16 23 Z" stroke="white" strokeWidth="1.8" fill="none" />
-        </svg>
-        <div>
-          <div className="text-sm leading-tight font-bold tracking-wide">PacketShala</div>
-          <div className="text-[10px] leading-tight text-muted">CCNA practice &amp; simulation</div>
-        </div>
-      </div>
-      <nav className="flex-1 overflow-y-auto py-2">
-        {NAV.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            className={({ isActive }) =>
-              cx('mx-2 flex items-center gap-2.5 rounded-md px-3 py-2 text-sm', isActive ? 'bg-accent/15 font-medium text-accent' : 'text-muted hover:bg-panel2 hover:text-fg')
-            }
+    <div className={cx('relative shrink-0', pinned ? 'w-56' : 'w-14')} data-testid="sidebar">
+      <aside
+        className={cx(
+          'absolute inset-y-0 left-0 z-40 flex flex-col overflow-hidden border-r border-line bg-panel transition-[width] duration-150',
+          open ? 'w-56' : 'w-14',
+          hover && !pinned && 'shadow-2xl',
+        )}
+        onMouseEnter={() => {
+          clearTimeout(timer.current);
+          // a short delay, so passing over the strip on the way to the palette does not open it
+          timer.current = setTimeout(() => setHover(true), 250);
+        }}
+        onMouseLeave={() => {
+          clearTimeout(timer.current);
+          setHover(false);
+        }}
+        onFocus={() => setHover(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false);
+        }}
+      >
+        <div className="flex h-[53px] shrink-0 items-center gap-2 border-b border-line px-[15px]">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden className="shrink-0">
+            <rect width="32" height="32" rx="6" className="fill-accent" />
+            <circle cx="9" cy="10" r="3" fill="white" /><circle cx="23" cy="10" r="3" fill="white" /><circle cx="16" cy="23" r="3" fill="white" />
+            <path d="M9 10 L23 10 L16 23 Z" stroke="white" strokeWidth="1.8" fill="none" />
+          </svg>
+          <div className={cx('min-w-0 flex-1 whitespace-nowrap', !open && 'invisible')}>
+            <div className="text-sm leading-tight font-bold tracking-wide">PacketShala</div>
+            <div className="text-[10px] leading-tight text-muted">CCNA practice &amp; simulation</div>
+          </div>
+          <button
+            onClick={togglePin}
+            className={cx('cursor-pointer rounded p-1 text-muted hover:bg-panel2 hover:text-fg', !open && 'invisible')}
+            title={pinned ? 'Unpin: show only icons until the mouse is on the menu' : 'Pin: keep the menu open'}
+            aria-label={pinned ? 'Unpin menu' : 'Pin menu open'}
           >
-            <Icon size={17} />
-            {label}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="border-t border-line px-2 pt-2">
-        <AssistantButton className="w-full justify-center" />
-      </div>
-      <div className="px-4 py-2 text-[11px] text-muted">v{VERSION} · logical simulator, not Cisco IOS</div>
-    </aside>
+            {pinned ? <PinOff size={15} /> : <Pin size={15} />}
+          </button>
+        </div>
+        <nav className="flex-1 overflow-x-hidden overflow-y-auto py-2">
+          {NAV.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              title={open ? undefined : label}
+              onClick={() => !pinned && setHover(false)}
+              className={({ isActive }) =>
+                cx('mx-2 flex items-center gap-2.5 rounded-md px-[11px] py-2 text-sm whitespace-nowrap', isActive ? 'bg-accent/15 font-medium text-accent' : 'text-muted hover:bg-panel2 hover:text-fg')
+              }
+            >
+              <Icon size={17} className="shrink-0" />
+              <span className={cx(!open && 'invisible')}>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <div className="border-t border-line px-2 pt-2">
+          <AssistantButton className={cx('w-full justify-center', !open && 'px-0')} iconOnly={!open} />
+        </div>
+        <div className={cx('px-4 py-2 text-[11px] whitespace-nowrap text-muted', !open && 'invisible')}>
+          v{VERSION} · logical simulator, not Cisco IOS
+        </div>
+      </aside>
+    </div>
   );
 }
 

@@ -418,12 +418,12 @@ function Thinking() {
 }
 
 /** Sidebar / toolbar button that opens the assistant. */
-export function AssistantButton({ className, compact }: { className?: string; compact?: boolean }) {
+export function AssistantButton({ className, compact, iconOnly }: { className?: string; compact?: boolean; iconOnly?: boolean }) {
   const open = useAssistant((s) => s.open);
   const toggle = useAssistant((s) => s.toggle);
   return (
-    <Button size="sm" variant={open ? 'primary' : 'default'} onClick={toggle} className={className} title="AI assistant: ask how to do anything">
-      <Sparkles size={14} /> {compact ? 'Ask AI' : 'AI Assistant'}
+    <Button size="sm" variant={open ? 'primary' : 'default'} onClick={toggle} className={className} title="AI assistant: ask how to do anything" aria-label="AI assistant">
+      <Sparkles size={14} className="shrink-0" /> {iconOnly ? null : compact ? 'Ask AI' : 'AI Assistant'}
     </Button>
   );
 }

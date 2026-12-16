@@ -1,4 +1,13 @@
-**What is new in 1.7.0: NetLab is now PacketShala**
+**What is new in 1.7.1: more room for your network**
+
+- **Device window floats over the canvas** (like Packet Tracer): clicking a router, switch or PC opens its CLI / Config window on top of the network instead of a wide panel on the right, so the topology stays visible behind it.
+  - Drag it by its title bar, resize it from any edge or corner, and minimise it to the title bar with the arrow button. Its place and size are remembered.
+  - It stays open while you click around the canvas; close it with X. Click another device to show that device in it.
+  - Prefer the old side panel? The **dock** button puts it back on the right (and the window button floats it again).
+- **Sidebar shows only icons** until you need it: move the mouse onto it and it opens; move away and it closes. The **pin** button at the top keeps it open all the time.
+- Long CLI lines now wrap to the next line instead of running off the right edge.
+
+**Also in 1.7.0: NetLab is now PacketShala**
 
 - New name: the app is called **PacketShala** (a "pathshala" for packets). The program is now **PacketShala.exe** and the download **PacketShala-Windows.zip**. Everything else works as before.
 - Your data comes along: on the first start PacketShala renames the NetLab-data folder next to the EXE to **PacketShala-data** (and netlab.db to packetshala.db). Progress, quiz history, notes, saved networks, the AI assistant key and the browser workspace are kept. Backups made with NetLab can still be imported.

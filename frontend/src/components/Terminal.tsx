@@ -129,7 +129,7 @@ export function Terminal({ deviceId, className, autoFocus = true }: { deviceId: 
       }}
     >
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto px-3 pt-2 pb-1">
-        {lines.length > 0 && <pre className="whitespace-pre">{lines.join('\n')}</pre>}
+        {lines.length > 0 && <pre className="whitespace-pre-wrap [overflow-wrap:anywhere]">{lines.join('\n')}</pre>}
         <div className="flex items-baseline">
           <span className="whitespace-pre">{session.prompt()}</span>
           <input

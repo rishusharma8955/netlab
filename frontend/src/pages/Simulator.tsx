@@ -3,7 +3,7 @@ import { AssistantButton } from '../components/Assistant';
 import { CABLE_CHOICES, autoConnection } from '../engine/cables';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
-import { Cable, Download, FilePlus2, FolderOpen, Save, SaveAll, Upload, Zap, Eye, EyeOff, Tag, Trash2, Copy, Undo2, Redo2, StickyNote, MousePointerClick, Keyboard } from 'lucide-react';
+import { Cable, Download, FilePlus2, FolderOpen, Save, SaveAll, Upload, Zap, Eye, EyeOff, Tag, Trash2, Copy, Undo2, Redo2, StickyNote, MousePointerClick, Keyboard, PictureInPicture2 } from 'lucide-react';
 import { useSim, useApp } from '../lib/store';
 import { api, download, type ProjectMeta } from '../lib/api';
 import { DEVICE_TEMPLATES } from '../engine/devices';
@@ -13,6 +13,7 @@ import { TopologyCanvas } from '../components/topology/Canvas';
 import { ConnectDialog } from '../components/topology/ConnectDialog';
 import { PacketFlow } from '../components/topology/PacketFlow';
 import { DevicePanel } from '../components/device/DevicePanel';
+import { DeviceWindow } from '../components/device/DeviceWindow';
 import { DeviceIcon } from '../components/DeviceIcon';
 import { MissionBar } from '../components/MissionBar';
 import { clearTerminalBuffers } from '../components/Terminal';
@@ -50,6 +51,26 @@ function Simulator() {
   const toast = useApp((s) => s.toast);
   const [flowOpen, setFlowOpen] = useState(false);
   const [panelW, setPanelW] = useState(560);
+  const [panelDev, setPanelDev] = useState<string | null>(selected);
+  // device window: floats over the canvas (default, like Packet Tracer) or docks to the right
+  const [winMode, setWinMode] = useState<'float' | 'dock'>(() => (localStorage.getItem('netlab.devwin.mode') === 'dock' ? 'dock' : 'float'));
+  const changeWinMode = (m: 'float' | 'dock') => {
+    setWinMode(m);
+    localStorage.setItem('netlab.devwin.mode', m);
+    // the docked panel follows the selection, so keep the shown device selected
+    if (m === 'dock' && panelDev) select(panelDev);
+  };
+  const canvasArea = useRef<HTMLDivElement>(null);
+  // the floating window stays open when the canvas is clicked; the docked panel closes as before
+  useEffect(() => {
+    if (selected) setPanelDev(selected);
+    else if (winMode === 'dock') setPanelDev(null);
+  }, [selected, winMode]);
+  const shownDev = panelDev && topo.devices[panelDev] ? panelDev : null;
+  const closePanel = () => {
+    setPanelDev(null);
+    select(null);
+  };
   const onRequestConnect = useCallback(
     (a: string, b: string) => {
       const c = useSim.getState().cable;
@@ -82,7 +103,7 @@ function Simulator() {
       <MissionBar />
       <div className="flex min-h-0 flex-1">
         <Palette />
-        <div className="relative min-w-0 flex-1">
+        <div className="relative min-w-0 flex-1" ref={canvasArea}>
           <TopologyCanvas onRequestConnect={onRequestConnect} />
           {devCount === 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -142,16 +163,25 @@ function Simulator() {
               {st.warnings.length > 1 && ` (+${st.warnings.length - 1} more)`}
             </div>
           )}
+          {winMode === 'float' && shownDev && <DeviceWindow deviceId={shownDev} area={canvasArea} onClose={closePanel} onDock={() => changeWinMode('dock')} />}
         </div>
         {flowOpen && (
           <aside className="w-[340px] shrink-0 border-l border-line bg-panel">
             <PacketFlow onClose={() => setFlowOpen(false)} />
           </aside>
         )}
-        {selected && topo.devices[selected] && (
+        {winMode === 'dock' && shownDev && (
           <aside className="relative shrink-0 border-l border-line bg-panel" style={{ width: panelW }}>
             <Resizer width={panelW} setWidth={setPanelW} />
-            <DevicePanel deviceId={selected} onClose={() => select(null)} />
+            <DevicePanel
+              deviceId={shownDev}
+              onClose={closePanel}
+              headerActions={
+                <Button size="sm" variant="ghost" onClick={() => changeWinMode('float')} title="Open as a floating window over the canvas">
+                  <PictureInPicture2 size={15} />
+                </Button>
+              }
+            />
           </aside>
         )}
       </div>

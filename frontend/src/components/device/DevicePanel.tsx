@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { Copy, Globe, Power, Trash2, X } from 'lucide-react';
 import { hasHardware } from '../../engine/hardware';
 import { powerOn } from '../../engine/hwops';
@@ -12,7 +12,7 @@ import { key } from '../../engine/l2';
 import type { Device } from '../../engine/types';
 import { Terminal } from '../Terminal';
 import { DeviceIcon } from '../DeviceIcon';
-import { Badge, Button, Callout, Input, Select, Tabs } from '../ui';
+import { Badge, Button, Callout, Input, Select, Tabs, cx } from '../ui';
 import { IosGui } from './IosGui';
 import { HostConfig } from './HostConfig';
 import { ServerServices } from './ServerServices';
@@ -35,7 +35,24 @@ export function tabsFor(d: Device): { id: Tab; label: string }[] {
   return t;
 }
 
-export function DevicePanel({ deviceId, onClose, compact }: { deviceId: string; onClose?: () => void; compact?: boolean }) {
+export function DevicePanel({
+  deviceId,
+  onClose,
+  compact,
+  bodyHidden,
+  headerProps,
+  headerActions,
+}: {
+  deviceId: string;
+  onClose?: () => void;
+  compact?: boolean;
+  /** hide the tabs and their content (minimised window); their state is kept */
+  bodyHidden?: boolean;
+  /** extra attributes for the header bar, e.g. drag handlers of a floating window */
+  headerProps?: HTMLAttributes<HTMLDivElement>;
+  /** extra buttons shown before the close button */
+  headerActions?: ReactNode;
+}) {
   const topo = useSim((s) => s.topo);
   useSim((s) => s.version);
   const dev = topo.devices[deviceId];
@@ -48,18 +65,20 @@ export function DevicePanel({ deviceId, onClose, compact }: { deviceId: string; 
   if (!dev) return null;
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <Header dev={dev} onClose={onClose} compact={compact} />
+      <Header dev={dev} onClose={onClose} compact={compact} headerProps={headerProps} actions={headerActions} />
+      <div className={bodyHidden ? 'hidden' : 'contents'}>
       <Tabs tabs={tabs} value={tab} onChange={setTab} className="px-2" />
       <div className="min-h-0 flex-1 overflow-auto p-3">
-        {tab === 'cli' && (dev.hw?.off ? <PoweredOff dev={dev} onPhysical={() => setTab('physical')} /> : <Terminal deviceId={dev.id} className="h-full min-h-[300px]" />)}
+        {tab === 'cli' && (dev.hw?.off ? <PoweredOff dev={dev} onPhysical={() => setTab('physical')} /> : <Terminal deviceId={dev.id} className="h-full min-h-[200px]" />)}
         {tab === 'physical' && <PhysicalTab dev={dev} />}
         {tab === 'terminal' && (dev.hw?.off ? <PoweredOff dev={dev} onPhysical={() => setTab('physical')} /> : <ConsoleTerminal dev={dev} />)}
-        {tab === 'desktop' && (dev.hw?.off ? <PoweredOff dev={dev} onPhysical={() => setTab('physical')} /> : <Terminal deviceId={dev.id} className="h-full min-h-[300px]" />)}
+        {tab === 'desktop' && (dev.hw?.off ? <PoweredOff dev={dev} onPhysical={() => setTab('physical')} /> : <Terminal deviceId={dev.id} className="h-full min-h-[200px]" />)}
         {tab === 'config' && <ConfigTab dev={dev} />}
         {tab === 'services' && <ServerServices dev={dev} />}
         {tab === 'rules' && <FirewallRules dev={dev} />}
         {tab === 'browser' && (dev.hw?.off ? <PoweredOff dev={dev} onPhysical={() => setTab('physical')} /> : <Browser dev={dev} />)}
         {tab === 'info' && <Info dev={dev} />}
+      </div>
       </div>
     </div>
   );
@@ -113,7 +132,7 @@ function PoweredOff({ dev, onPhysical }: { dev: Device; onPhysical: () => void }
   );
 }
 
-function Header({ dev, onClose, compact }: { dev: Device; onClose?: () => void; compact?: boolean }) {
+function Header({ dev, onClose, compact, headerProps, actions }: { dev: Device; onClose?: () => void; compact?: boolean; headerProps?: HTMLAttributes<HTMLDivElement>; actions?: ReactNode }) {
   const topo = useSim((s) => s.topo);
   const touch = useSim((s) => s.touch);
   const removeDevice = useSim((s) => s.removeDevice);
@@ -129,7 +148,7 @@ function Header({ dev, onClose, compact }: { dev: Device; onClose?: () => void; 
     setName(useSim.getState().topo.devices[dev.id]?.name ?? name.trim());
   };
   return (
-    <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+    <div {...headerProps} className={cx('flex items-center gap-2 border-b border-line px-3 py-2', headerProps?.className)}>
       <DeviceIcon type={dev.type} size={compact ? 28 : 34} />
       <div className="min-w-0 flex-1">
         <input
@@ -155,8 +174,9 @@ function Header({ dev, onClose, compact }: { dev: Device; onClose?: () => void; 
           </Button>
         </>
       )}
+      {actions}
       {onClose && (
-        <Button size="sm" variant="ghost" onClick={onClose} title="Close panel">
+        <Button size="sm" variant="ghost" onClick={onClose} title="Close">
           <X size={16} />
         </Button>
       )}
