@@ -125,15 +125,17 @@ def test_update_rename_to_packetshala():
     from app.desktop import update_script, update_target
 
     exe = Path("C:/NetLab/NetLab.exe")
+    new = Path("C:/NetLab/NetLab.new.exe")
+    target = Path("C:/NetLab/PacketShala.exe")
     assert update_target(exe, "NetLab") == exe
-    assert update_target(exe, "PacketShala") == Path("C:/NetLab/PacketShala.exe")
+    assert update_target(exe, "PacketShala") == target
     assert update_target(Path("C:/x/Mine.exe"), "PacketShala") == Path("C:/x/Mine.exe")  # a renamed EXE keeps its name
-    b = update_script(Path("C:/NetLab/NetLab.new.exe"), exe, Path("C:/NetLab/PacketShala.exe")).decode()
+    b = update_script(new, exe, target).decode()
     assert b.count("\r\n") == b.count("\n") and "\r\r" not in b
     # the new EXE is moved in before the old one is deleted, and only the new one is started
-    assert b.index('move /y "C:/NetLab/NetLab.new.exe" "C:/NetLab/PacketShala.exe"') < b.index('del /f /q "C:/NetLab/NetLab.exe"')
-    assert 'start "" "C:/NetLab/PacketShala.exe"' in b and 'start "" "C:/NetLab/NetLab.exe"' not in b
-
+    # (str() of a path uses \ on Windows and / elsewhere, as the script does)
+    assert b.index(f'move /y "{new}" "{target}"') < b.index(f'del /f /q "{exe}"')
+    assert f'start "" "{target}"' in b and f'start "" "{exe}"' not in b
 
 def test_online_update(tmp_path, monkeypatch):
     """Check / download against a fake GitHub release (no network)."""
