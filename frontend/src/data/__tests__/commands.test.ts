@@ -29,8 +29,10 @@ it('every reference example runs in PacketShala', () => {
       acl: ['enable', 'configure terminal', 'ip access-list extended T'],
       router6: ['enable', 'configure terminal', 'ipv6 unicast-routing', 'ipv6 router ospf 1'],
       eigrp: ['enable', 'configure terminal', 'router eigrp 1'],
+      rip: ['enable', 'configure terminal', 'router rip'],
     };
-    if (r.cmd === 'clock rate') pre.if = ['enable', 'configure terminal', 'interface s0/1/0'];
+    if (r.cmd === 'clock rate' || r.cmd === 'encapsulation ppp') pre.if = ['enable', 'configure terminal', 'interface s0/1/0'];
+    if (r.cmd === 'ppp authentication') pre.if = ['enable', 'configure terminal', 'interface s0/1/0', 'encapsulation ppp'];
     if (r.cmd === 'ip dhcp snooping trust' || r.cmd === 'encapsulation dot1Q') pre.if = ['enable', 'configure terminal', type === 'router' ? 'interface g0/0.10' : 'interface fa0/1'];
     for (const line of [...pre[r.modeKey], ...r.example.split('\n')]) {
       const o = s.input(line);

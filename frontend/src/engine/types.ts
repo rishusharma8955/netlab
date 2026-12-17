@@ -88,6 +88,9 @@ export interface Iface {
   ospfHello?: number;
   ospfDead?: number;
   clockRate?: number;
+  encap?: 'hdlc' | 'ppp'; // serial encapsulation (default HDLC)
+  pppAuth?: ('chap' | 'pap')[];
+  papSent?: { user: string; password: string };
   cdp?: boolean; // per-interface cdp enable (default true)
   bandwidthSet?: boolean;
   standby?: { group: number; ip: string; priority: number; preempt: boolean }[]; // HSRP
@@ -129,6 +132,15 @@ export interface Ospf6Process {
   passiveDefault?: boolean;
   defaultOriginate?: boolean;
   defaultAlways?: boolean;
+}
+
+export interface RipProcess {
+  version?: 1 | 2; // undefined = IOS default: send v1, receive v1 and v2
+  networks: string[]; // classful network addresses
+  passive: string[];
+  passiveDefault?: boolean;
+  autoSummary?: boolean; // undefined = on (IOS default for RIP)
+  defaultOriginate?: boolean;
 }
 
 export interface EigrpProcess {
@@ -243,10 +255,14 @@ export interface IosConfig {
   ipv6Routes?: StaticRoute6[];
   ospf6?: Ospf6Process[];
   eigrp?: EigrpProcess[];
+  rip?: RipProcess;
   aaaNewModel: boolean;
   vtpMode?: string;
   vtpDomain?: string;
   extraLines: string[]; // accepted-but-not-simulated global commands (shown in running-config)
+  loginBlock?: { blockFor: number; attempts: number; within: number }; // login block-for (seconds)
+  minPasswordLength?: number; // security passwords min-length
+  noIpClassless?: boolean; // "no ip classless": classful route lookup (default route not used for unknown subnets of a known major network)
 }
 
 export interface HostConfig {

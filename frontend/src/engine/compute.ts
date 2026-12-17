@@ -9,13 +9,15 @@ import { inPrefix, ipToInt, maskToPrefix, networkOf, parseVlanList, wildMatch } 
 import { evalAcl } from './acl';
 import { carry, key, l2Flood, otherEnd } from './l2';
 import { computeEigrp, type EigrpDev } from './eigrp';
+import { computeRip, type RipDev } from './rip';
+import { serialProtoProblem } from './ppp';
 
 export interface IfStatus {
   admin: boolean;
   line: boolean;
   proto: boolean;
   err?: string;
-  why?: string; // physical reason the link is down (wrong cable type ...)
+  why?: string; // reason the link is down (wrong cable type, encapsulation mismatch, PPP authentication ...)
 }
 export interface PortOper {
   mode: 'access' | 'trunk';
@@ -117,6 +119,7 @@ export interface DerivedState {
   routes: Map<string, Route[]>;
   ospf: Map<string, OspfDev>;
   eigrp?: Map<string, EigrpDev>;
+  rip?: Map<string, RipDev>;
   hsrp: Map<string, HsrpInfo[]>; // key dev|iface
   warnings: string[];
 }
@@ -303,6 +306,7 @@ export function computeState(topo: Topology): DerivedState {
         const admin = !i.shutdown;
         const err = errOf(d, i);
         let line = false;
+        let proto = true;
         let why: string | undefined;
         if ((d.type === 'ap' && i.name === 'Radio0') || (d.type === 'wrouter' && i.name === 'Wireless')) line = admin;
         else {
@@ -316,9 +320,17 @@ export function computeState(topo: Topology): DerivedState {
           // Serial: the DCE end clocks the line. Without "clock rate" it uses the default
           // DEFAULT_CLOCK_RATE (2000000 bps), as Packet Tracer and IOS 12.4 / 15 ISR routers do,
           // so a missing clock rate does not keep the line protocol down.
+          // HDLC / PPP must match and PPP authentication must pass.
+          if (line && p && i.kind === 'serial' && p.iface.kind === 'serial') {
+            const sp = serialProtoProblem(d, i, p.dev, p.iface);
+            if (sp) {
+              proto = false;
+              why = sp;
+            }
+          }
         }
         if (d.hw?.off) line = false;
-        st.up.set(key(d.id, i.name), { admin, line, proto: line, err: err ? 'err-disabled' : undefined, why });
+        st.up.set(key(d.id, i.name), { admin, line, proto: line && proto, err: err ? 'err-disabled' : undefined, why });
       } else if (i.kind === 'loopback') {
         st.up.set(key(d.id, i.name), { admin: !i.shutdown, line: !i.shutdown, proto: !i.shutdown });
       }
@@ -518,9 +530,10 @@ export function computeState(topo: Topology): DerivedState {
   }
   computeOspf(topo, st, peerOf);
   const eigrpRoutes = computeEigrp(topo, st, peerOf, deviceRoutes);
+  const ripRoutes = computeRip(topo, st, peerOf, deviceRoutes);
   for (const d of Object.values(topo.devices)) {
     if (!deviceRoutes(d)) continue;
-    const dyn = [...(st.routes.get(d.id) || []).filter((r) => r.code.startsWith('O')), ...(eigrpRoutes.get(d.id) || [])];
+    const dyn = [...(st.routes.get(d.id) || []).filter((r) => r.code.startsWith('O')), ...(eigrpRoutes.get(d.id) || []), ...(ripRoutes.get(d.id) || [])];
     st.routes.set(d.id, buildBaseRoutes(d, st, dyn));
   }
 

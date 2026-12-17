@@ -1,4 +1,19 @@
-**What is new in 1.7.2: serial links come up like in Packet Tracer**
+**What is new in 1.8.0: RIP, PPP and Packet Tracer configs that paste cleanly**
+
+- **RIP is now simulated** (it used to be "not simulated"): `router rip`, `version 1|2`, `network`, `passive-interface` (also `passive-interface default`), `no auto-summary`, `default-information originate`. Routers swap routes, the routes show up as **R** in `show ip route` (`[120/hops]`), and `show ip route rip`, `show ip rip database` and `show ip protocols` show what RIP is doing.
+  - It behaves like the real protocol in the cases a CCNA lab runs into: classful `network` statements, a router with `version 2` ignoring the version 1 updates of a neighbour that has no `version` command, auto-summary breaking a discontiguous network, split horizon, a 15-hop limit and up to 4 equal paths.
+  - OSPF (110) and EIGRP (90) still win over RIP (120) for the same network, as on a real router.
+- **PPP on serial links**: `encapsulation ppp`, `ppp authentication chap` or `pap`, `ppp pap sent-username`. Both ends must use the same encapsulation, otherwise the link stays up/down; the port status in the Physical tab says why (for example that the two CHAP passwords are different). With CHAP each router needs `username <other router's hostname> password <same password>`; a wrong password keeps the link down. `encapsulation hdlc` goes back to the default.
+- **Paste a whole config into the CLI**: paste many lines at once (for example a running-config copied from Packet Tracer) and every line runs one after another, like in a real terminal. A last line without Enter stays on the prompt.
+- **Packet Tracer running-configs are accepted without errors.** Lines that PT puts in every config (`version 15.1`, `license udi ...`, `no ip cef`, `no ipv6 cef`, `spanning-tree mode pvst` on a router, `spanning-tree extend system-id`, `ip classless`, `ip flow-export version 9`, `service timestamps ...`) no longer give "% Invalid input". `interface Vlan1` on a router gets a short note instead of an error.
+- **`no ip classless`** works: the router then does not use its default route for an unknown subnet of a major network it knows, the classic CCNA trick question.
+- **Router security**: `security passwords min-length`, `login block-for <sec> attempts <n> within <sec>` (Telnet/SSH logins are refused for a while after too many wrong passwords) and `show login`.
+- **New show commands**: `show ip interface` and `show ip interface <port>`, `show interfaces description`, `show protocols`, `show ip ospf database`, `show spanning-tree summary`, `show errdisable recovery`.
+- **More switch commands are accepted**: `errdisable recovery cause/interval`, `mac address-table static ...`, `port-channel load-balance`, `vtp password`, `vtp version`, `mls qos trust`, and `history size` on lines.
+- Command Reference: new **RIP**, **EIGRP** and **IPv6** categories and entries for the new commands.
+- What is still not simulated, and PacketShala says so when you type it: BGP, redistribution between routing protocols, QoS (`mls qos` is accepted and does nothing), automatic errdisable recovery (the timer is stored, ports do not come back by themselves; use `shutdown` / `no shutdown`). `show ip ospf database` lists router and network LSAs, not the summary LSAs of an area border router.
+
+**Also in 1.7.2: serial links come up like in Packet Tracer**
 
 - **Fix: serial ports stayed "up/down".** A serial link only came up after typing `clock rate` on the DCE end, and the DCE end was always the first device you clicked, so a lab built like a Packet Tracer file (with `clock rate` typed on the other router, or not at all) never came up. Now the DCE end uses the default clock of **2000000 bps** when no `clock rate` is set, as Packet Tracer and ISR routers with IOS 15 do, so the link comes up. `clock rate 64000` still sets your own speed.
 - `show controllers serial ...` shows which end is DCE and the clock it uses (your value, or "2000000 (default)"). On the DTE end it says that a `clock rate` typed there is not used.

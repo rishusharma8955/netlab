@@ -23,6 +23,26 @@ interface Pending {
 
 const deviceStart = new Map<string, number>();
 
+// "login block-for": failed vty (SSH / Telnet) logins per device, and the end of quiet mode
+const loginWatch = new Map<string, { fails: number[]; quietUntil?: number }>();
+export function loginQuietLeft(d: Device): number {
+  const w = loginWatch.get(d.id);
+  const left = w?.quietUntil ? Math.ceil((w.quietUntil - Date.now()) / 1000) : 0;
+  return d.ios?.loginBlock && left > 0 ? left : 0;
+}
+function loginFailed(d: Device) {
+  const b = d.ios?.loginBlock;
+  if (!b) return;
+  const now = Date.now();
+  const w = loginWatch.get(d.id) ?? { fails: [] };
+  w.fails = [...w.fails.filter((t) => now - t <= b.within * 1000), now];
+  if (w.fails.length >= b.attempts) {
+    w.quietUntil = now + b.blockFor * 1000;
+    w.fails = [];
+  }
+  loginWatch.set(d.id, w);
+}
+
 export class Session {
   topo: Topology;
   deviceId: string;
@@ -149,6 +169,7 @@ export class Session {
       router: '(config-router)#',
       router6: '(config-rtr)#',
       eigrp: '(config-router)#',
+      rip: '(config-router)#',
       vlan: '(config-vlan)#',
       dhcp: '(dhcp-config)#',
       stdacl: '(config-std-nacl)#',
@@ -369,6 +390,12 @@ export class Session {
         const parent = findIface(d, n.replace(/\.\d+$/, ''));
         if (!parent || parent.kind !== 'eth') return out('% Invalid interface type and number');
         i = { name: n, kind: 'subif', parent: parent.name, bandwidth: parent.bandwidth, mac: parent.mac, shutdown: false };
+      } else if (/^Vlan\d+$/.test(n) && (d.type === 'router' || d.type === 'firewall')) {
+        // Packet Tracer router configs contain "interface Vlan1 / no ip address / shutdown":
+        // accept the block so a pasted config works, but there is no VLAN interface on a router without switch ports
+        this.ifaces = [];
+        this.mode = 'if';
+        throw new CliError(`% PacketShala: ${d.model} has no switch ports, so ${n} is not created; the lines under it are ignored (Packet Tracer lists this interface in router configs).`);
       } else return out(`% Invalid interface type and number (${name} does not exist on this ${d.model})`);
       d.interfaces.push(i);
       this.topo.rev++;
@@ -410,6 +437,9 @@ export class Session {
     if (!chk.ok) throw new CliError(chk.msg!);
     const t = chk.target!;
     const line = t.ios!.lineVty;
+    const quiet = loginQuietLeft(t);
+    if (quiet) throw new CliError(`Trying ${ip} ...\n% Connection refused by remote host\n! PacketShala: ${t.name} is in quiet mode ("login block-for") for ${quiet} more seconds after too many failed logins`);
+    const fail = () => loginFailed(t);
     const open = (priv: boolean) => {
       const rs = new Session(this.topo, t.id, { vty: true });
       rs.mode = priv ? 'priv' : 'user';
@@ -424,7 +454,8 @@ export class Session {
         this.ask('Password: ', true, (pw) => {
           const u = t.ios!.users.find((x) => x.name === user);
           if (u && u.password === pw) return open(u.privilege >= 15);
-          if (++tries >= 3) return '% Authentication failed.';
+          fail();
+          if (++tries >= 3 || loginQuietLeft(t)) return '% Authentication failed.';
           ask();
           return '% Authentication failed, try again.';
         });
@@ -442,13 +473,16 @@ export class Session {
       const ask = () =>
         this.ask('Password: ', true, (pw) => {
           if (pw === line.password) return open(false);
-          if (++tries >= 3) return '% Bad passwords\n\n[Connection to ' + ip + ' closed by foreign host]';
+          fail();
+          if (++tries >= 3 || loginQuietLeft(t)) return '% Bad passwords\n\n[Connection to ' + ip + ' closed by foreign host]';
           ask();
           return '';
         });
       this.ask(`Trying ${ip} ...Open\n\nUser Access Verification\n\nPassword: `, true, (pw) => {
         if (pw === line.password) return open(false);
+        fail();
         tries++;
+        if (loginQuietLeft(t)) return '% Bad passwords\n\n[Connection to ' + ip + ' closed by foreign host]';
         ask();
         return '';
       });
@@ -458,6 +492,7 @@ export class Session {
       this.ask('Password: ', true, (pw) => {
         const acc = t.ios!.users.find((x) => x.name === u);
         if (acc && acc.password === pw) return open(acc.privilege >= 15);
+        fail();
         return '% Login invalid\n\n[Connection to ' + ip + ' closed by foreign host]';
       });
       return '';

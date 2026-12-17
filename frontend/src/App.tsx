@@ -21,7 +21,7 @@ import { ProgressPage } from './pages/Progress';
 import { SettingsPage } from './pages/Settings';
 import { AssistantButton, AssistantPanel } from './components/Assistant';
 
-export const VERSION = '1.7.2';
+export const VERSION = '1.8.0';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },

@@ -10,6 +10,7 @@ import { hardwarePorts, hwOf } from '../hardware';
 import { ping } from '../sim';
 import { key } from '../l2';
 import { Session } from '../cli/session';
+import { runningConfig } from '../cli/runconfig';
 import type { CableType, DeviceType, Topology } from '../types';
 
 function ptLab() {
@@ -99,5 +100,46 @@ describe('serial links (Packet Tracer style)', () => {
     applyConfig(t, id.R1, 'ip route 192.168.1.0 255.255.255.0 10.0.0.1\nip route 192.168.3.0 255.255.255.0 20.0.0.2');
     applyConfig(t, id.R2, 'ip route 0.0.0.0 0.0.0.0 20.0.0.1');
     expect(ping(t, id.PC0, '192.168.3.2', 2).ok).toBe(true);
+  });
+
+  it('HDLC / PPP must match; PPP CHAP and PAP authentication', () => {
+    const { t, id } = ptLab();
+    applyConfig(t, id.R0, 'hostname R0');
+    applyConfig(t, id.R1, 'hostname R1');
+    const up = () => getState(t).up.get(key(id.R0, 'Serial1/0'));
+    const r1 = new Session(t, id.R1);
+    r1.mode = 'priv';
+    r1.input('configure terminal');
+    r1.input('interface s1/0');
+    // PPP on one end only: encapsulation mismatch, line protocol down on both ends
+    expect(r1.input('encapsulation ppp').text).toMatch(/Line protocol on Interface Serial1\/0, changed state to down/);
+    expect(up()?.proto).toBe(false);
+    expect(up()?.why).toMatch(/encapsulation mismatch/);
+    expect(getState(t).up.get(key(id.R1, 'Serial1/0'))?.proto).toBe(false);
+    applyConfig(t, id.R0, 'interface s1/0\n encapsulation ppp');
+    expect(up()?.proto).toBe(true);
+    // CHAP: each router has the other's hostname with the same password
+    applyConfig(t, id.R1, 'interface s1/0\n ppp authentication chap');
+    expect(up()?.why).toMatch(/CHAP authentication failed.*R1 needs "username R0/);
+    applyConfig(t, id.R1, 'username R0 password cisco');
+    applyConfig(t, id.R0, 'username R1 password Cisco');
+    expect(up()?.why).toMatch(/passwords .* are different/);
+    applyConfig(t, id.R0, 'username R1 password cisco');
+    expect(up()?.proto).toBe(true);
+    const sh = new Session(t, id.R1);
+    sh.mode = 'priv';
+    expect(sh.input('show interfaces s1/0').text).toMatch(/Encapsulation PPP, LCP Open/);
+    expect(runningConfig(t.devices[id.R1])).toMatch(/interface Serial1\/0\n ip address 10\.0\.0\.2 255\.0\.0\.0\n encapsulation ppp\n ppp authentication chap/);
+    // PAP: R0 checks what R1 sends
+    applyConfig(t, id.R1, 'interface s1/0\n no ppp authentication');
+    applyConfig(t, id.R0, 'interface s1/0\n ppp authentication pap');
+    expect(up()?.why).toMatch(/PAP authentication failed/);
+    applyConfig(t, id.R1, 'interface s1/0\n ppp pap sent-username R1 password cisco');
+    expect(up()?.proto).toBe(true);
+    // back to HDLC on both ends
+    applyConfig(t, id.R0, 'interface s1/0\n encapsulation hdlc');
+    expect(up()?.proto).toBe(false);
+    applyConfig(t, id.R1, 'interface s1/0\n encapsulation hdlc');
+    expect(up()?.proto).toBe(true);
   });
 });

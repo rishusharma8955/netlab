@@ -53,6 +53,7 @@ export function showInterfaces(topo: Topology, d: Device, only?: string): string
     out.push(`  MTU 1500 bytes, BW ${i.bandwidth} Kbit/sec, DLY ${eigrpDelay(i)} usec,`);
     out.push('     reliability 255/255, txload 1/255, rxload 1/255');
     if (i.kind === 'subif') out.push(`  Encapsulation 802.1Q Virtual LAN, Vlan ID  ${i.encapVlan ?? 'not set'}`);
+    else if (i.kind === 'serial' && i.encap === 'ppp') out.push(s.proto === 'up' ? '  Encapsulation PPP, LCP Open\n  Open: IPCP, CDPCP, loopback not set\n  Keepalive set (10 sec)' : '  Encapsulation PPP, LCP Closed, loopback not set\n  Keepalive set (10 sec)');
     else if (i.kind === 'serial') out.push('  Encapsulation HDLC, loopback not set, keepalive set (10 sec)');
     else out.push('  Encapsulation ARPA, loopback not set');
     if (i.kind === 'eth') {
@@ -180,7 +181,7 @@ function routeLine(r: Route): string[] {
   const out: string[] = [];
   r.nh.forEach((h, idx) => {
     const lead = idx === 0 ? `${code}${p} [${r.ad}/${r.metric}] ` : `${' '.repeat(8 + p.length)} [${r.ad}/${r.metric}] `;
-    if (h.ip && h.iface && (r.code.startsWith('O') || r.code === 'D')) out.push(`${lead}via ${h.ip}, 00:00:12, ${h.iface}`);
+    if (h.ip && h.iface && (r.code.startsWith('O') || r.code === 'D' || r.code.startsWith('R'))) out.push(`${lead}via ${h.ip}, 00:00:12, ${h.iface}`);
     else if (h.ip && h.iface) out.push(`${code}${p} [${r.ad}/0] via ${h.ip}, ${h.iface}`);
     else if (h.ip) out.push(`${lead}via ${h.ip}`);
     else out.push(`${code}${p} is directly connected, ${h.iface}`);
@@ -212,6 +213,7 @@ export function showIpRoute(topo: Topology, d: Device, filter?: string): string 
   if (filter === 'static') list = list.filter((r) => r.code.startsWith('S'));
   if (filter === 'ospf') list = list.filter((r) => r.code.startsWith('O'));
   if (filter === 'eigrp') list = list.filter((r) => r.code.startsWith('D'));
+  if (filter === 'rip') list = list.filter((r) => r.code.startsWith('R'));
   const groups = new Map<string, Route[]>();
   for (const r of list) {
     const c = classful(r.prefix);
@@ -231,7 +233,7 @@ export function showIpRoute(topo: Topology, d: Device, filter?: string): string 
     }
     for (const r of rs) L.push(...routeLine(r));
   }
-  if (def && (!filter || (filter === 'static' && def.code.startsWith('S')) || (filter === 'ospf' && def.code.startsWith('O')))) L.push(...routeLine(def).map((l) => l.replace('0.0.0.0/0', '0.0.0.0/0')));
+  if (def && (!filter || (filter === 'static' && def.code.startsWith('S')) || (filter === 'ospf' && def.code.startsWith('O')) || (filter === 'eigrp' && def.code.startsWith('D')) || (filter === 'rip' && def.code.startsWith('R')))) L.push(...routeLine(def).map((l) => l.replace('0.0.0.0/0', '0.0.0.0/0')));
   return L.join('\n');
 }
 
@@ -581,3 +583,129 @@ export function costOfIf(i: Iface) {
 }
 
 export { isHostType, isSwitchType };
+
+// ---------------------------------------------------------------------------
+// show ip interface [<if>], show interfaces description, show protocols, show spanning-tree summary
+// ---------------------------------------------------------------------------
+export function showIpInterface(topo: Topology, d: Device, only?: string): string {
+  const st = getState(topo);
+  const list = (only ? d.interfaces.filter((i) => i.name === only) : d.interfaces).filter((i) => !(isSwitchType(d.type) && i.switchport && i.kind !== 'vlan'));
+  if (only && !list.length) return '% Invalid input detected (no routed interface with that name)';
+  const cef = !d.ios?.extraLines.includes('no ip cef');
+  const out: string[] = [];
+  for (const i of list) {
+    const s = ifStatusText(st, d, i);
+    out.push(`${i.name} is ${s.status}, line protocol is ${s.proto}`);
+    if (!i.ip || !i.mask) {
+      out.push(i.dhcpClient ? '  Internet address will be negotiated using DHCP' : '  Internet protocol processing disabled');
+      continue;
+    }
+    out.push(`  Internet address is ${i.ip}/${maskToPrefix(i.mask)}`, '  Broadcast address is 255.255.255.255', `  Address determined by ${i.dhcpClient ? 'DHCP' : 'setup command'}`, '  MTU is 1500 bytes');
+    out.push(i.helpers?.length ? `  Helper address${i.helpers.length > 1 ? 'es are' : ' is'} ${i.helpers.join(', ')}` : '  Helper address is not set');
+    out.push('  Directed broadcast forwarding is disabled');
+    out.push(`  Outgoing access list is ${i.aclOut ?? 'not set'}`, `  Inbound  access list is ${i.aclIn ?? 'not set'}`);
+    out.push('  Proxy ARP is enabled', '  Local Proxy ARP is disabled', '  Security level is default', '  Split horizon is enabled');
+    out.push('  ICMP redirects are always sent', '  ICMP unreachables are always sent', '  ICMP mask replies are never sent');
+    out.push('  IP fast switching is enabled', `  IP CEF switching is ${cef ? 'enabled' : 'disabled'}`);
+    if (i.nat) out.push(`  Network address translation is enabled, interface in domain ${i.nat}`);
+  }
+  return out.join('\n');
+}
+
+export function showIfDescription(topo: Topology, d: Device): string {
+  const st = getState(topo);
+  const L = [`${pad('Interface', 31)}${pad('Status', 15)}${pad('Protocol', 9)}Description`];
+  for (const i of d.interfaces) {
+    const s = ifStatusText(st, d, i);
+    L.push(`${pad(shortIfName(i.name), 31)}${pad(s.status === 'administratively down' ? 'admin down' : s.status, 15)}${pad(s.proto, 9)}${i.description ?? ''}`.trimEnd());
+  }
+  return L.join('\n');
+}
+
+export function showProtocols(topo: Topology, d: Device): string {
+  const st = getState(topo);
+  const L = ['Global values:', `  Internet Protocol routing is ${d.type === 'switch' || (d.type === 'l3switch' && !d.ios?.ipRouting) ? 'disabled' : 'enabled'}`];
+  for (const i of d.interfaces) {
+    const s = ifStatusText(st, d, i);
+    L.push(`${i.name} is ${s.status}, line protocol is ${s.proto}`);
+    if (i.ip && i.mask) L.push(`  Internet address is ${i.ip}/${maskToPrefix(i.mask)}`);
+  }
+  return L.join('\n');
+}
+
+export function showStpSummary(topo: Topology, d: Device): string {
+  const st = getState(topo);
+  const ios = d.ios!;
+  const rows: { v: number; blk: number; fwd: number }[] = [];
+  const rootFor: number[] = [];
+  for (const [v, sv] of [...st.stp].sort((a, b) => a[0] - b[0])) {
+    const b = sv.bridges.get(d.id);
+    if (!b) continue;
+    if (b.rootDev === d.id) rootFor.push(v);
+    rows.push({ v, blk: b.ports.filter((p) => p.state === 'BLK').length, fwd: b.ports.filter((p) => p.state === 'FWD').length });
+  }
+  const vl = (v: number) => `VLAN${String(v).padStart(4, '0')}`;
+  const L = [
+    `Switch is in ${ios.stpMode} mode`,
+    `Root bridge for: ${rootFor.length ? rootFor.map(vl).join(', ') : 'none'}`,
+    'Extended system ID                      is enabled',
+    `Portfast Default                        is ${ios.extraLines.includes('spanning-tree portfast default') ? 'enabled' : 'disabled'}`,
+    `PortFast BPDU Guard Default             is ${ios.extraLines.includes('spanning-tree portfast bpduguard default') ? 'enabled' : 'disabled'}`,
+    'Portfast BPDU Filter Default            is disabled',
+    'Loopguard Default                       is disabled',
+    'EtherChannel misconfig guard            is enabled',
+    'UplinkFast                              is disabled',
+    'BackboneFast                            is disabled',
+    'Pathcost method used                    is short',
+    '',
+    'Name                   Blocking Listening Learning Forwarding STP Active',
+    '---------------------- -------- --------- -------- ---------- ----------',
+  ];
+  const row = (n: string, b: number, f: number) => `${pad(n, 23)}${String(b).padStart(8)}${'0'.padStart(10)}${'0'.padStart(9)}${String(f).padStart(11)}${String(b + f).padStart(11)}`;
+  for (const r of rows) L.push(row(vl(r.v), r.blk, r.fwd));
+  L.push('---------------------- -------- --------- -------- ---------- ----------');
+  L.push(row(`${rows.length} vlan${rows.length === 1 ? '' : 's'}`, rows.reduce((s, r) => s + r.blk, 0), rows.reduce((s, r) => s + r.fwd, 0)));
+  return L.join('\n');
+}
+
+export function showOspfDatabase(topo: Topology, d: Device): string {
+  const st = getState(topo);
+  const me = st.ospf.get(d.id);
+  if (!me) return '% OSPF is not configured on this device';
+  const full = (n: { state: string }) => n.state.startsWith('FULL');
+  const ck = (s: string) => {
+    let h = 0x1234;
+    for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) & 0xffff;
+    return `0x00${h.toString(16).toUpperCase().padStart(4, '0')}`;
+  };
+  const L = [`            OSPF Router with ID (${me.rid ?? '0.0.0.0'}) (Process ID ${me.pid})`];
+  const areas = [...new Set(me.ifaces.map((i) => i.area))].sort((a, b) => a - b);
+  for (const area of areas) {
+    // routers of this area that are reachable over FULL adjacencies
+    const seen = new Set([d.id]);
+    const queue = [d.id];
+    while (queue.length) {
+      const x = st.ospf.get(queue.shift()!);
+      for (const n of x?.nbrs || []) {
+        if (!full(n) || x!.ifaces.find((i) => i.iface === n.iface)?.area !== area || seen.has(n.dev)) continue;
+        seen.add(n.dev);
+        queue.push(n.dev);
+      }
+    }
+    const routers = [...seen].map((id) => ({ id, od: st.ospf.get(id)! })).filter((r) => r.od?.rid).sort((a, b) => ipToInt(a.od.rid!) - ipToInt(b.od.rid!));
+    L.push('', `                Router Link States (Area ${area})`, '', 'Link ID         ADV Router      Age         Seq#       Checksum Link count');
+    const nets: string[] = [];
+    for (const r of routers) {
+      let links = 0;
+      for (const i of r.od.ifaces.filter((x) => x.area === area)) {
+        const adj = r.od.nbrs.some((n) => n.iface === i.iface && full(n));
+        links += i.serial && adj ? 2 : 1;
+        if (!i.serial && !i.loopback && i.role === 'DR' && adj) nets.push(`${pad(i.ip, 16)}${pad(r.od.rid!, 16)}${pad(412, 12)}0x80000002 ${ck(i.ip)}`);
+      }
+      L.push(`${pad(r.od.rid!, 16)}${pad(r.od.rid!, 16)}${pad(412, 12)}0x80000004 ${ck(r.od.rid!)} ${links}`);
+    }
+    if (nets.length) L.push('', `                Net Link States (Area ${area})`, '', 'Link ID         ADV Router      Age         Seq#       Checksum', ...nets);
+  }
+  if (areas.length > 1) L.push('', '! PacketShala: summary (type 3) LSAs of an area border router are not listed');
+  return L.join('\n');
+}

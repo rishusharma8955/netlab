@@ -15,6 +15,7 @@ export const MODES = {
   acl: 'Named ACL config (config-ext-nacl)#',
   router6: 'OSPFv3 config (config-rtr)#',
   eigrp: 'EIGRP config (config-router)#',
+  rip: 'RIP config (config-router)#',
 } as const;
 
 type M = keyof typeof MODES;
@@ -31,7 +32,7 @@ const c = (category: string, cmd: string, mode: M, purpose: string, syntax: stri
   approx,
 });
 
-export const CATEGORIES = ['Basics', 'Interfaces', 'Switching', 'STP & EtherChannel', 'Routing', 'OSPF', 'IP Services', 'NAT', 'Security', 'ACL', 'Verification', 'Management'];
+export const CATEGORIES = ['Basics', 'Interfaces', 'Switching', 'STP & EtherChannel', 'Routing', 'OSPF', 'EIGRP', 'RIP', 'IPv6', 'IP Services', 'NAT', 'Security', 'ACL', 'Verification', 'Management'];
 
 export const COMMAND_REF = [
   // ---------------- Basics
@@ -55,6 +56,8 @@ export const COMMAND_REF = [
   c('Interfaces', 'no shutdown', 'if', 'Enable an interface (router interfaces are shut down by default).', 'no shutdown', 'no shutdown', ['shutdown'], '%LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to up'),
   c('Interfaces', 'shutdown', 'if', 'Administratively disable an interface.', 'shutdown', 'shutdown', ['no shutdown']),
   c('Interfaces', 'description', 'if', 'Add a text label to an interface (documentation).', 'description <text>', 'description Link to ISP', ['show interfaces description']),
+  c('Interfaces', 'encapsulation ppp', 'if', 'Serial WAN encapsulation (default HDLC). Both ends must use the same one, or the line protocol goes down.', 'encapsulation {hdlc|ppp}', 'encapsulation ppp', ['ppp authentication', 'show interfaces']),
+  c('Interfaces', 'ppp authentication', 'if', 'PPP authentication. CHAP: each router needs "username <other-router-hostname> password <same-password>". PAP: the peer sends "ppp pap sent-username".', 'ppp authentication {chap|pap} [chap|pap]', 'ppp authentication chap', ['encapsulation ppp', 'username']),
   c('Interfaces', 'clock rate', 'if', 'Set the clock on the DCE end of a serial link (without it the DCE uses its default, 2000000 bps in Packet Tracer and IOS 15).', 'clock rate <bps>', 'clock rate 64000', ['show interfaces']),
   c('Interfaces', 'speed', 'if', 'Set interface speed.', 'speed {10|100|1000|auto}', 'speed auto', ['duplex'], undefined, true),
   c('Interfaces', 'duplex', 'if', 'Set duplex mode.', 'duplex {half|full|auto}', 'duplex full', ['speed'], undefined, true),
@@ -102,6 +105,7 @@ export const COMMAND_REF = [
   c('OSPF', 'auto-cost reference-bandwidth', 'router', 'Change the bandwidth used to calculate cost (set the same on all routers).', 'auto-cost reference-bandwidth <Mbps>', 'auto-cost reference-bandwidth 10000', ['ip ospf cost']),
   c('OSPF', 'ip ospf cost', 'if', 'Manually set an interface\'s OSPF cost.', 'ip ospf cost <1-65535>', 'ip ospf cost 50', ['auto-cost reference-bandwidth']),
   c('OSPF', 'ip ospf priority', 'if', 'DR/BDR election priority (0 = never DR).', 'ip ospf priority <0-255>', 'ip ospf priority 0', ['show ip ospf interface brief']),
+  c('OSPF', 'show ip ospf database', 'priv', 'The link-state database: router LSAs of every router in the area and network LSAs of DR segments.', 'show ip ospf database', 'show ip ospf database', ['show ip ospf neighbor']),
   c('OSPF', 'show ip ospf neighbor', 'priv', 'List OSPF neighbours and their state.', 'show ip ospf neighbor', 'show ip ospf neighbor', ['show ip protocols'], 'Neighbor ID     Pri   State           Dead Time   Address         Interface\n2.2.2.2           1   FULL/DR         00:00:35    10.0.12.2       GigabitEthernet0/1'),
   c('OSPF', 'show ip ospf interface brief', 'priv', 'OSPF-enabled interfaces with area, cost and state.', 'show ip ospf interface brief', 'show ip ospf interface brief', ['show ip ospf neighbor']),
   c('OSPF', 'show ip protocols', 'priv', 'Routing protocol settings: router ID, networks, passive interfaces.', 'show ip protocols', 'show ip protocols', ['show ip ospf neighbor']),
@@ -117,6 +121,15 @@ export const COMMAND_REF = [
   c('EIGRP', 'show ip eigrp topology', 'priv', 'Successors, feasible successors, feasible distance (FD) and reported distance.', 'show ip eigrp topology', 'show ip eigrp topology', ['show ip route eigrp'], 'P 192.168.2.0/24, 1 successors, FD is 3072\n        via 10.0.12.2 (3072/2816), GigabitEthernet0/1'),
   c('EIGRP', 'show ip eigrp interfaces', 'priv', 'Interfaces running EIGRP and their peer count.', 'show ip eigrp interfaces', 'show ip eigrp interfaces', ['show ip eigrp neighbors']),
   c('EIGRP', 'show ip route eigrp', 'priv', 'Only the EIGRP (D) routes, AD 90.', 'show ip route eigrp', 'show ip route eigrp', ['show ip route']),
+  // ---------------- RIP
+  c('RIP', 'router rip', 'config', 'Start RIP (distance vector, hop count metric, AD 120). Common in Packet Tracer labs.', 'router rip', 'router rip', ['version', 'network (RIP)', 'show ip rip database']),
+  c('RIP', 'version', 'rip', 'RIP version. Without it IOS sends v1 and accepts v1 and v2; "version 2" sends and accepts only v2 (with subnet masks, VLSM).', 'version {1|2}', 'version 2', ['router rip', 'show ip protocols']),
+  c('RIP', 'network (RIP)', 'rip', 'Run RIP on every interface in this classful network and advertise their subnets. IOS stores the classful network (10.1.1.0 becomes 10.0.0.0).', 'network <classful-network>', 'network 192.168.1.0', ['router rip']),
+  c('RIP', 'no auto-summary (RIP)', 'rip', 'Send real subnets instead of the classful network at major network boundaries. Needed for discontiguous networks (auto-summary is on by default for RIP).', 'no auto-summary', 'no auto-summary', ['version']),
+  c('RIP', 'passive-interface (RIP)', 'rip', 'Stop sending RIP updates on an interface (for example the LAN). It still receives updates and its network is still advertised.', 'passive-interface {<interface>|default}', 'passive-interface g0/0', ['show ip protocols']),
+  c('RIP', 'default-information originate (RIP)', 'rip', 'Advertise a default route (0.0.0.0/0) to the other RIP routers; they install it as R*.', 'default-information originate', 'default-information originate', ['ip route']),
+  c('RIP', 'show ip rip database', 'priv', 'Routes RIP knows: directly connected subnets and learned routes with hop count and next hop.', 'show ip rip database', 'show ip rip database', ['show ip route rip']),
+  c('RIP', 'show ip route rip', 'priv', 'Only the RIP (R) routes: [120/hops].', 'show ip route rip', 'show ip route rip', ['show ip route']),
   // ---------------- IPv6
   c('IPv6', 'ipv6 unicast-routing', 'config', 'Let the router forward IPv6 packets and send Router Advertisements (needed for SLAAC and OSPFv3).', 'ipv6 unicast-routing', 'ipv6 unicast-routing', ['ipv6 address']),
   c('IPv6', 'ipv6 address', 'if', 'Give an interface an IPv6 address (a link-local FE80:: address is created automatically).', 'ipv6 address <addr>/<len> [eui-64] | <addr> link-local', 'ipv6 address 2001:db8:1::1/64', ['show ipv6 interface brief']),
@@ -155,6 +168,9 @@ export const COMMAND_REF = [
   c('NAT', 'show ip nat translations', 'priv', 'Current NAT/PAT translation table.', 'show ip nat translations', 'show ip nat translations', ['clear ip nat translation *'], 'Pro Inside global        Inside local          Outside local      Outside global\nicmp 203.0.113.2:1024  192.168.1.10:1        8.8.8.8:1          8.8.8.8:1'),
   c('NAT', 'clear ip nat translation *', 'priv', 'Remove dynamic NAT translations.', 'clear ip nat translation *', 'clear ip nat translation *', ['show ip nat translations']),
   // ---------------- Security
+  c('Security', 'security passwords min-length', 'config', 'Refuse new passwords shorter than this (enable, line and username passwords).', 'security passwords min-length <0-16>', 'security passwords min-length 8', ['enable secret']),
+  c('Security', 'login block-for', 'config', 'After too many failed Telnet / SSH logins in a time window, refuse logins for a while (quiet mode).', 'login block-for <seconds> attempts <n> within <seconds>', 'login block-for 120 attempts 3 within 60', ['show login']),
+  c('Security', 'show login', 'priv', 'Login attack protection settings and whether the router is in quiet mode.', 'show login', 'show login', ['login block-for']),
   c('Security', 'enable secret', 'config', 'Hashed password for privileged mode.', 'enable secret <password>', 'enable secret Str0ng!', ['service password-encryption']),
   c('Security', 'service password-encryption', 'config', 'Obfuscate plain-text passwords in the config (weak type 7).', 'service password-encryption', 'service password-encryption', ['enable secret']),
   c('Security', 'username', 'config', 'Create a local user account.', 'username <name> [privilege <0-15>] secret <password>', 'username admin privilege 15 secret Adm1n!', ['login local']),
@@ -186,6 +202,8 @@ export const COMMAND_REF = [
   c('Verification', 'show version', 'priv', 'Model, software version, uptime, config register.', 'show version', 'show version', ['show running-config', 'show inventory']),
   c('Verification', 'show controllers', 'priv', 'Serial interface hardware: shows whether this end of the cable is DCE or DTE and the clock rate.', 'show controllers <serial-interface>', 'show controllers s0/1/0', ['clock rate'], 'Interface Serial0/1/0\nHardware is PowerQUICC MPC860\nDCE V.35, clock rate 64000'),
   c('Verification', 'show inventory', 'priv', 'Chassis model and installed modules (WIC/HWIC/NIM) with product IDs. Change hardware in the Physical tab.', 'show inventory', 'show inventory', ['show version']),
+  c('Verification', 'show ip interface', 'priv', 'IP details of an interface, including the ACLs applied in and out, helper addresses and NAT side.', 'show ip interface [<interface>]', 'show ip interface g0/0', ['ip access-group']),
+  c('Verification', 'show interfaces description', 'priv', 'Status, protocol and description of every interface.', 'show interfaces description', 'show interfaces description', ['description']),
   c('Verification', 'show ip interface brief', 'priv', 'One-line summary of each interface: IP, status, protocol.', 'show ip interface brief', 'show ip interface brief', ['show interfaces'], 'Interface              IP-Address      OK? Method Status                Protocol\nGigabitEthernet0/0     192.168.1.1     YES manual up                    up'),
   c('Verification', 'show interfaces', 'priv', 'Detailed interface status, MAC, counters.', 'show interfaces [<interface>]', 'show interfaces g0/0', ['show ip interface brief']),
   c('Verification', 'show interfaces status', 'priv', 'Switch port list with VLAN, duplex and speed.', 'show interfaces status', 'show interfaces status', ['show vlan brief']),

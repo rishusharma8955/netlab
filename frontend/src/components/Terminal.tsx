@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { getSession, useSim } from '../lib/store';
 import { cx } from './ui';
 
@@ -118,6 +118,19 @@ export function Terminal({ deviceId, className, autoFocus = true }: { deviceId: 
     }
   };
 
+  // Pasting several lines runs them one by one, like a real terminal (and Packet Tracer):
+  // every complete line is executed, a last line without a line break stays on the prompt.
+  const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData.getData('text');
+    if (!/\r?\n/.test(text) || session.secretInput) return;
+    e.preventDefault();
+    const parts = text.replace(/\t/g, ' ').split(/\r?\n/);
+    const last = parts.pop() ?? '';
+    parts[0] = value + parts[0];
+    for (const line of parts) run(line, session.secretInput ? '' : line);
+    setValue(last);
+  };
+
   const secret = session.secretInput;
   void version;
 
@@ -137,6 +150,7 @@ export function Terminal({ deviceId, className, autoFocus = true }: { deviceId: 
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={onKey}
+            onPaste={onPaste}
             spellCheck={false}
             autoComplete="off"
             autoCapitalize="off"
@@ -153,6 +167,7 @@ export function Terminal({ deviceId, className, autoFocus = true }: { deviceId: 
         <span>↑/↓: history</span>
         {!session.isPc && <span>Ctrl+Z: end</span>}
         <span>Ctrl+L: clear</span>
+        {!session.isPc && <span>Paste: runs every line</span>}
       </div>
     </div>
   );

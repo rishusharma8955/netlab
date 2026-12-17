@@ -94,6 +94,9 @@ function ifaceLines(d: Device, i: Iface): string[] {
   if (i.channelGroup) L.push(` channel-group ${i.channelGroup.id} mode ${i.channelGroup.mode}`);
   if (i.speedSetting && i.speedSetting !== 'auto') L.push(` speed ${i.speedSetting}`);
   if (i.duplexSetting && i.duplexSetting !== 'auto') L.push(` duplex ${i.duplexSetting}`);
+  if (i.encap === 'ppp') L.push(' encapsulation ppp');
+  if (i.pppAuth?.length) L.push(` ppp authentication ${i.pppAuth.join(' ')}`);
+  if (i.papSent) L.push(` ppp pap sent-username ${i.papSent.user} password 0 ${i.papSent.password}`);
   if (i.clockRate) L.push(` clock rate ${i.clockRate}`);
   if (i.bandwidthSet) L.push(` bandwidth ${i.bandwidth}`);
   if (i.cdp === false) L.push(' no cdp enable');
@@ -108,10 +111,13 @@ function ifaceLines(d: Device, i: Iface): string[] {
 export function runningConfig(d: Device, ios: IosConfig = d.ios!, ifaces: Iface[] = d.interfaces, name = d.name): string {
   const L: string[] = [];
   L.push('Building configuration...', '', `Current configuration : ${1000 + ifaces.length * 37} bytes`, '!', 'version 15.7');
+  for (const x of ios.extraLines) if (/^(no )?service timestamps /.test(x)) L.push(x);
   L.push(ios.servicePwdEnc ? 'service password-encryption' : 'no service password-encryption', '!', `hostname ${name}`, '!');
   if (ios.enableSecret) L.push(`enable secret 5 ${type5Display(ios.enableSecret)}`);
   if (ios.enablePassword) L.push(`enable password ${pwLine(ios, ios.enablePassword)}`);
   if (ios.enableSecret || ios.enablePassword) L.push('!');
+  if (ios.minPasswordLength) L.push(`security passwords min-length ${ios.minPasswordLength}`);
+  if (ios.loginBlock) L.push(`login block-for ${ios.loginBlock.blockFor} attempts ${ios.loginBlock.attempts} within ${ios.loginBlock.within}`);
   if (ios.aaaNewModel) L.push('aaa new-model', '!');
   for (const e of ios.dhcpExcluded) L.push(`ip dhcp excluded-address ${e.start}${e.end !== e.start ? ' ' + e.end : ''}`);
   if (ios.dhcpExcluded.length) L.push('!');
@@ -146,7 +152,7 @@ export function runningConfig(d: Device, ios: IosConfig = d.ios!, ifaces: Iface[
   if (ios.vtpMode) L.push(`vtp mode ${ios.vtpMode}`);
   if (ios.vtpDomain) L.push(`vtp domain ${ios.vtpDomain}`);
   if (isSwitchType(d.type)) {
-    L.push(`spanning-tree mode ${ios.stpMode}`);
+    L.push(`spanning-tree mode ${ios.stpMode}`, 'spanning-tree extend system-id');
     for (const [v, p] of Object.entries(ios.stpPriority)) L.push(`spanning-tree vlan ${v} priority ${p}`);
     L.push('!');
   }
@@ -174,12 +180,13 @@ export function runningConfig(d: Device, ios: IosConfig = d.ios!, ifaces: Iface[
     else L.push(`ip nat inside source list ${x.acl} pool ${x.pool}${x.overload ? ' overload' : ''}`);
   }
   for (const s of ios.nat.statics) L.push(`ip nat inside source static ${s.local} ${s.global}`);
-  if (d.type !== 'switch') L.push('ip classless');
+  if (d.type !== 'switch') L.push(ios.noIpClassless ? 'no ip classless' : 'ip classless');
   for (const r of ios.staticRoutes) L.push(`ip route ${r.prefix} ${r.mask}${r.iface ? ' ' + r.iface : ''}${r.nextHop ? ' ' + r.nextHop : ''}${r.ad !== 1 ? ' ' + r.ad : ''}`);
   if (ios.defaultGateway) L.push(`ip default-gateway ${ios.defaultGateway}`);
   L.push('!');
   L.push(...globalLines6(d));
   L.push(...eigrpLines(d));
+  L.push(...ripLines(d));
   for (const acl of Object.values(ios.acls)) {
     if (acl.numbered) {
       for (const e of acl.entries) L.push(`access-list ${acl.name} ${entryText(acl, e)}`);
@@ -189,7 +196,7 @@ export function runningConfig(d: Device, ios: IosConfig = d.ios!, ifaces: Iface[
     }
   }
   if (Object.keys(ios.acls).length) L.push('!');
-  for (const x of ios.extraLines) if (!x.startsWith('__')) L.push(x);
+  for (const x of ios.extraLines) if (!x.startsWith('__') && !/^(no )?service timestamps /.test(x)) L.push(x);
   for (const s of ios.snmpCommunities) L.push(`snmp-server community ${s.name} ${s.mode}`);
   for (const l of ios.loggingHosts) L.push(`logging host ${l}`);
   if (!ios.cdpRun) L.push('no cdp run');
@@ -245,6 +252,22 @@ function globalLines6(d: Device): string[] {
   return L;
 }
 
+
+function ripLines(d: Device): string[] {
+  const p = d.ios!.rip;
+  if (!p) return [];
+  const L = ['router rip'];
+  if (p.version) L.push(` version ${p.version}`);
+  if (p.passiveDefault) {
+    L.push(' passive-interface default');
+    for (const x of p.passive) L.push(` no passive-interface ${x}`);
+  } else for (const x of p.passive) L.push(` passive-interface ${x}`);
+  for (const n of p.networks) L.push(` network ${n}`);
+  if (p.defaultOriginate) L.push(' default-information originate');
+  if (p.autoSummary === false) L.push(' no auto-summary');
+  L.push('!');
+  return L;
+}
 
 function eigrpLines(d: Device): string[] {
   const L: string[] = [];

@@ -7,6 +7,7 @@ import { inPrefix, ipToInt, intToIp, isIp, isPrivate, networkOf, sameSubnet } fr
 import { evalAcl } from './acl';
 import { key, l2Flood, learnAlongPath, type L2Hop } from './l2';
 import { entryText } from './acl';
+import { classfulMask } from './rip';
 
 export interface SimCtx {
   topo: Topology;
@@ -88,6 +89,12 @@ function routeLookup(ctx: SimCtx, d: Device, dst: string): Egress | { error: str
   const routes = st.routes.get(d.id) || [];
   const r = lpm(routes, dst);
   if (!r) return { error: `${d.name}: no route to ${dst} in the routing table (and no default route)`, icmp: true };
+  if (d.ios?.noIpClassless && r.mask === '0.0.0.0') {
+    // classful lookup: a known major network with no matching subnet does not use the default route
+    const major = networkOf(dst, classfulMask(dst));
+    if (routes.some((x) => x.mask !== '0.0.0.0' && networkOf(x.prefix, classfulMask(x.prefix)) === major))
+      return { error: `${d.name}: "no ip classless" - ${dst} is in major network ${major}, which has subnets in the routing table but none matches, so the default route is not used`, icmp: true };
+  }
   let nh = r.nh[0];
   let depth = 0;
   let nextHop = nh.ip || dst;
