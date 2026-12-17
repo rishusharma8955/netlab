@@ -37,18 +37,22 @@ export function drawRouter(ctx: PanelCtx): Drawing {
   const { model, hw, ports } = ctx;
   const on = !hw.off;
   const fixed = ports.filter((x) => !x.slot);
-  const n = model.slots.length;
-  const slotW = model.slots[0]?.family === 'nim' ? 180 : 170;
+  // small slots (WIC / HWIC / EHWIC / NIM) in a grid; wide NM slots each take a full row below it
+  const grid = model.slots.filter((s) => s.family !== 'nm');
+  const wide = model.slots.filter((s) => s.family === 'nm');
+  const n = grid.length;
+  const slotW = grid[0]?.family === 'nim' ? 180 : 170;
   const slotH = 56;
-  const cols = n <= 2 ? n : Math.ceil(n / 2);
-  const rows = n <= 2 ? 1 : 2;
+  const cols = Math.max(n <= 2 ? n : Math.ceil(n / 2), wide.length ? 2 : 0);
+  const gridRows = n === 0 ? 0 : n <= 2 ? 1 : 2;
+  const rows = gridRows + wide.length;
   const plateW = 118;
   const fixedX = 10 + plateW + 16;
   const fixedW = Math.max(fixed.length * 34 + 12, 116);
   const mgmtX = fixedX + fixedW + 12;
   const mgmtW = model.mgmt.length * 34 + 4;
   const slotsX = mgmtX + mgmtW + 10;
-  const slotsW = n ? cols * (slotW + 8) : 0;
+  const slotsW = cols ? cols * (slotW + 8) : 0;
   const powerX = slotsX + slotsW + 14;
   const W = powerX + 76;
   const H = Math.max(rows * (slotH + 8) + 34, 118);
@@ -59,11 +63,14 @@ export function drawRouter(ctx: PanelCtx): Drawing {
       <Plate ctx={ctx} x={10} y={12} w={plateW} h={H - 24} />
       <StatusLed ctx={ctx} x={26} y={H - 34} label="SYS" on={on} meaning="System OK - the device has booted." />
       <StatusLed ctx={ctx} x={50} y={H - 34} label="ACT" on={on && ctx.infos.size > 0 && [...ctx.infos.values()].some((i) => i.led === 'up')} meaning="Blinks when packets pass through the device (on while any port is up)." />
-      {model.slots.map((s, k) => {
-        const c = n <= 2 ? k : k % cols;
-        const r = n <= 2 ? 0 : Math.floor(k / cols);
+      {model.slots.map((s) => {
+        const g = grid.indexOf(s);
+        const isWide = g < 0;
+        const c = isWide ? 0 : n <= 2 ? g : g % cols;
+        const r = isWide ? gridRows + wide.indexOf(s) : n <= 2 ? 0 : Math.floor(g / cols);
         const x = slotsX + c * (slotW + 8);
         const y = 14 + r * (slotH + 8);
+        const sw = isWide ? cols * (slotW + 8) - 8 : slotW;
         const mod = hw.modules[s.id] ? hwModule(hw.modules[s.id]) : undefined;
         const mports = ports.filter((pp) => pp.slot === s.id);
         return (
@@ -80,22 +87,22 @@ export function drawRouter(ctx: PanelCtx): Drawing {
                       ['Interfaces', mports.map((p) => p.name).join(', ')],
                     ]
                   : [
-                      ['Slot type', `${s.family.toUpperCase()} (accepts ${s.family === 'nim' ? 'NIM modules' : s.family === 'wic' ? 'WIC cards' : 'WIC and HWIC cards'})`],
+                      ['Slot type', `${s.family.toUpperCase()} (accepts ${s.family === 'nim' ? 'NIM modules' : s.family === 'nm' ? 'NM network modules, e.g. NM-8A/S' : s.family === 'wic' ? 'WIC cards' : 'WIC and HWIC cards'})`],
                       ['State', 'empty - blank cover plate'],
                       ['How to add', 'Power off, then pick a module in "Module slots" below.'],
                     ],
               }}
             >
-              <rect x={x} y={y} width={slotW} height={slotH} rx={3} fill={mod ? C.module : C.slot} stroke={ctx.selSlot === s.id ? C.sel : C.chassisEdge} strokeWidth={ctx.selSlot === s.id ? 2 : 1} strokeDasharray={mod ? undefined : '4 3'} />
+              <rect x={x} y={y} width={sw} height={slotH} rx={3} fill={mod ? C.module : C.slot} stroke={ctx.selSlot === s.id ? C.sel : C.chassisEdge} strokeWidth={ctx.selSlot === s.id ? 2 : 1} strokeDasharray={mod ? undefined : '4 3'} />
               <Label x={x + 6} y={y + 10} size={8} anchor="start" fill={C.dim}>
                 {s.label} · {s.id}
               </Label>
-              <Label x={x + slotW - 6} y={y + 10} size={7.5} anchor="end" weight={600}>
+              <Label x={x + sw - 6} y={y + 10} size={7.5} anchor="end" weight={600}>
                 {mod ? mod.name : 'empty'}
               </Label>
             </Hot>
             {mports.map((pp, j) => {
-              const step = (slotW - 20) / Math.max(mports.length, 1);
+              const step = (sw - 20) / Math.max(mports.length, 1);
               return (
                 <g key={pp.name}>
                   <PortShape ctx={ctx} x={x + 10 + j * step} y={y + 22} p={pp} />

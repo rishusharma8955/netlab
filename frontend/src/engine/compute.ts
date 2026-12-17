@@ -2,7 +2,7 @@
 // link/interface status, DTP trunk negotiation, EtherChannel bundling,
 // per-VLAN spanning tree, OSPF adjacencies + SPF, and routing tables.
 // Results are cached per topology revision.
-import { cableProblem, dceEnd, isConsoleCable } from './cables';
+import { cableProblem, isConsoleCable } from './cables';
 import type { Device, Iface, Link, OspfProcess, SwMode, Topology } from './types';
 import { findIface, isHostType, isL3Iface, isSwitchType } from './devices';
 import { inPrefix, ipToInt, maskToPrefix, networkOf, parseVlanList, wildMatch } from './ip';
@@ -15,7 +15,7 @@ export interface IfStatus {
   line: boolean;
   proto: boolean;
   err?: string;
-  why?: string; // physical reason the link is down (cable type, missing clock rate)
+  why?: string; // physical reason the link is down (wrong cable type ...)
 }
 export interface PortOper {
   mode: 'access' | 'trunk';
@@ -303,7 +303,6 @@ export function computeState(topo: Topology): DerivedState {
         const admin = !i.shutdown;
         const err = errOf(d, i);
         let line = false;
-        let proto = true;
         let why: string | undefined;
         if ((d.type === 'ap' && i.name === 'Radio0') || (d.type === 'wrouter' && i.name === 'Wireless')) line = admin;
         else {
@@ -314,18 +313,12 @@ export function computeState(topo: Topology): DerivedState {
             line = false;
             why = prob;
           }
-          if (line && p && i.kind === 'serial') {
-            const dce = dceEnd(p.link);
-            const dceDev = dce && topo.devices[dce.device];
-            const dceIf = dceDev && findIface(dceDev, dce.iface);
-            if (dceIf && !dceIf.clockRate) {
-              proto = false;
-              why = `no clock rate on the DCE end (${dceDev!.name} ${dceIf.name}): configure "clock rate 64000" there`;
-            }
-          }
+          // Serial: the DCE end clocks the line. Without "clock rate" it uses the default
+          // DEFAULT_CLOCK_RATE (2000000 bps), as Packet Tracer and IOS 12.4 / 15 ISR routers do,
+          // so a missing clock rate does not keep the line protocol down.
         }
         if (d.hw?.off) line = false;
-        st.up.set(key(d.id, i.name), { admin, line, proto: line && proto, err: err ? 'err-disabled' : undefined, why });
+        st.up.set(key(d.id, i.name), { admin, line, proto: line, err: err ? 'err-disabled' : undefined, why });
       } else if (i.kind === 'loopback') {
         st.up.set(key(d.id, i.name), { admin: !i.shutdown, line: !i.shutdown, proto: !i.shutdown });
       }

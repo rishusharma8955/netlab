@@ -1,7 +1,7 @@
 // Cable types and the physical rules PacketShala applies to them:
 //  - straight-through vs crossover (MDI / MDI-X, Auto-MDIX)
 //  - fibre only on SFP ports
-//  - serial DCE / DTE ends and the clock rate on the DCE end
+//  - serial DCE / DTE ends and the clock rate on the DCE end (default 2000000 like Packet Tracer)
 //  - console / USB-console cables from a PC to a router or switch management port
 import type { CableType, Device, Iface, Link, Topology } from './types';
 import { findIface, isHostType, isIosDevice, isSwitchType } from './devices';
@@ -23,8 +23,8 @@ export const CABLE_CHOICES: CableInfo[] = [
   { id: 'copper-cross', label: 'Copper crossover', short: 'Cross', help: 'Same device kinds: PC <-> PC, switch <-> switch, router <-> router, PC <-> router.' },
   { id: 'fiber-sm', label: 'Fibre single-mode', short: 'Fibre SM', help: 'Long distances (km). Needs SFP ports on both ends.' },
   { id: 'fiber-mm', label: 'Fibre multi-mode', short: 'Fibre MM', help: 'Short distances inside a building (up to ~550 m at 1 Gbps). Needs SFP ports on both ends.' },
-  { id: 'serial-dce', label: 'Serial DCE', short: 'Serial DCE', help: 'Serial WAN cable. The FIRST device you click gets the DCE end and must provide the clock: "clock rate 64000".' },
-  { id: 'serial-dte', label: 'Serial DTE', short: 'Serial DTE', help: 'Serial WAN cable. The first device you click gets the DTE end; the SECOND device is DCE and needs "clock rate".' },
+  { id: 'serial-dce', label: 'Serial DCE', short: 'Serial DCE', help: 'Serial WAN cable. The FIRST device you click gets the DCE end, which provides the clock (default 2000000 bps; set your own with "clock rate 64000").' },
+  { id: 'serial-dte', label: 'Serial DTE', short: 'Serial DTE', help: 'Serial WAN cable. The first device you click gets the DTE end; the SECOND device is DCE and provides the clock (default 2000000 bps, or "clock rate").' },
 ];
 
 export const CONSOLE_PORTS: Record<'console' | 'usb-console', { host: string; device: string }> = {
@@ -90,6 +90,22 @@ export function cableProblem(topo: Topology, l: Link): string | null {
 export function dceEnd(l: Link): { device: string; iface: string } | undefined {
   if (!l.dce) return undefined;
   return l.a.device === l.dce ? l.a : l.b.device === l.dce ? l.b : undefined;
+}
+
+/**
+ * Clock a DCE serial interface provides when no "clock rate" is configured.
+ * Packet Tracer and ISR routers with IOS 12.4 / 15 use 2000000 bps, so a DCE end
+ * without "clock rate" still clocks the line and the link comes up.
+ */
+export const DEFAULT_CLOCK_RATE = 2000000;
+
+/** 'DCE' / 'DTE' for a cabled serial interface, 'none' without a cable, undefined for an old link without a DCE end. */
+export function serialRole(topo: Topology, deviceId: string, ifName: string): 'DCE' | 'DTE' | 'none' | undefined {
+  const l = topo.links.find((x) => (x.a.device === deviceId && x.a.iface === ifName) || (x.b.device === deviceId && x.b.iface === ifName));
+  if (!l) return 'none';
+  const dce = dceEnd(l);
+  if (!dce) return undefined;
+  return dce.device === deviceId && dce.iface === ifName ? 'DCE' : 'DTE';
 }
 
 export function hasConsolePort(d: Device, cable: 'console' | 'usb-console'): boolean {

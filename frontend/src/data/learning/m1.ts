@@ -557,7 +557,7 @@ Traceroute TTL 1, 2, 3... ke saath packet bhejta hai - har router "time exceeded
 - **Single-mode (SMF)**: laser, long distances (kilometres) - e.g. 1000BASE-LX.
 - Immune to electromagnetic interference. Uses SFP/SFP+ transceivers.
 
-**Serial** (legacy WAN): one side is **DCE** and must set \`clock rate\`.
+**Serial** (legacy WAN): one side is **DCE** and provides the clock (\`clock rate 64000\`). Packet Tracer and IOS 12.4 / 15 ISR routers use a default of 2000000 bps when it is not set; some older routers have no default, so setting it on the DCE end is good practice.
 
 **PoE** (Power over Ethernet) powers IP phones, APs and cameras through the cable.`,
       hi: `**Copper UTP** (max **100 metre**):
@@ -567,7 +567,7 @@ Traceroute TTL 1, 2, 3... ke saath packet bhejta hai - har router "time exceeded
 
 **Fiber**: multimode = kam distance, sasta; single-mode = laser, kilometres tak. EMI ka asar nahi.
 
-**Serial** cable mein DCE side par \`clock rate\` lagta hai.
+**Serial** cable mein DCE side clock deti hai (\`clock rate 64000\`). Packet Tracer aur IOS 12.4 / 15 wale ISR routers set na karne par default 2000000 bps lete hain; kuch purane routers mein default nahi hota, isliye DCE side par set karna achhi aadat hai.
 
 **PoE** se phone, AP, camera ko cable se hi bijli milti hai.`,
       example: 'Switch-to-switch uplink between buildings 300 m apart: copper is too long (100 m max), so use multimode or single-mode fiber with SFP modules.',
@@ -576,7 +576,7 @@ Traceroute TTL 1, 2, 3... ke saath packet bhejta hai - har router "time exceeded
         ['show interfaces serial 0/1/0', 'Serial interface status and encapsulation'],
         ['clock rate 64000', 'Set clock on the DCE serial interface'],
       ],
-      mistakes: ['Using copper for links longer than 100 m.', 'Forgetting clock rate on the DCE serial end (on real gear the link stays down).', 'Mixing single-mode and multimode optics.'],
+      mistakes: ['Using copper for links longer than 100 m.', 'Setting clock rate on the DTE end instead of the DCE end (check with "show controllers").', 'Mixing single-mode and multimode optics.'],
       quiz: [
         { q: 'Which cable is traditionally used between two switches without Auto-MDIX?', o: ['Straight-through', 'Crossover', 'Rollover', 'Serial'], a: 1, e: 'Like devices use crossover.' },
         { q: 'What is the maximum length of a standard UTP Ethernet segment?', o: ['50 m', '100 m', '185 m', '500 m'], a: 1, e: '100 metres.' },

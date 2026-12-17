@@ -1,4 +1,11 @@
-**What is new in 1.7.1: more room for your network**
+**What is new in 1.7.2: serial links come up like in Packet Tracer**
+
+- **Fix: serial ports stayed "up/down".** A serial link only came up after typing `clock rate` on the DCE end, and the DCE end was always the first device you clicked, so a lab built like a Packet Tracer file (with `clock rate` typed on the other router, or not at all) never came up. Now the DCE end uses the default clock of **2000000 bps** when no `clock rate` is set, as Packet Tracer and ISR routers with IOS 15 do, so the link comes up. `clock rate 64000` still sets your own speed.
+- `show controllers serial ...` shows which end is DCE and the clock it uses (your value, or "2000000 (default)"). On the DTE end it says that a `clock rate` typed there is not used.
+- **New NM slot on the 2811 and 2621XM** with the **NM-4A/S** and **NM-8A/S** serial modules: an NM-8A/S gives **Serial1/0 - Serial1/7**, the same names as many Packet Tracer labs. Power the router off, pick the NM slot in the Physical tab, add the module, power on.
+- Reminder: interfaces up/up does not mean every PC can ping every PC. Networks behind different routers still need routes (static routes, RIP, OSPF ...), in PacketShala and in Packet Tracer alike.
+
+**Also in 1.7.1: more room for your network**
 
 - **Device window floats over the canvas** (like Packet Tracer): clicking a router, switch or PC opens its CLI / Config window on top of the network instead of a wide panel on the right, so the topology stays visible behind it.
   - Drag it by its title bar, resize it from any edge or corner, and minimise it to the title bar with the arrow button. Its place and size are remembered.

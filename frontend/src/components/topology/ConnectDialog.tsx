@@ -131,7 +131,7 @@ export function ConnectDialog({ a, b, cable: initial, onClose }: { a: string; b:
         </div>
       )}
       {isSerialCable(cable) && (
-        <p className="mt-3 text-xs text-muted">The DCE end must provide the clock: on {cable === 'serial-dte' ? db.name : da.name} type <code>clock rate 64000</code> under the serial interface, or the line protocol stays down.</p>
+        <p className="mt-3 text-xs text-muted">The DCE end ({cable === 'serial-dte' ? db.name : da.name}) provides the clock. Without <code>clock rate</code> it uses the default 2000000 bps (as Packet Tracer does); type <code>clock rate 64000</code> under the serial interface to set your own speed.</p>
       )}
       {advice && (
         <div className="mt-3">

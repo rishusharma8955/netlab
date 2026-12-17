@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDevice, emptyTopology, findIface } from '../devices';
-import { autoConnection, cableProblem, consoleTarget, makeLink, validateConnection } from '../cables';
+import { autoConnection, cableProblem, consoleTarget, makeLink, serialRole, validateConnection } from '../cables';
 import { applyConfig } from '../scenario';
 import { getState } from '../compute';
 import { key } from '../l2';
@@ -53,23 +53,27 @@ describe('cables', () => {
     expect(getState(t).up.get(key(ids.S1, 'GigabitEthernet1/1/1'))?.line).toBe(true);
   });
 
-  it('serial DCE end needs a clock rate', () => {
+  it('serial DCE end clocks the line, with the default clock rate when none is set', () => {
     const { t, ids } = net(['R1', 'router'], ['R2', 'router']);
     expect(link(t, ids.R1, 'GigabitEthernet0/0', ids.R2, 'Serial0/1/0', 'serial-dce')).toMatch(/serial/i);
     expect(link(t, ids.R1, 'Serial0/1/0', ids.R2, 'Serial0/1/0', 'serial-dte')).toBeNull();
     expect(t.links[0].dce).toBe(ids.R2);
+    expect(serialRole(t, ids.R2, 'Serial0/1/0')).toBe('DCE');
+    expect(serialRole(t, ids.R1, 'Serial0/1/0')).toBe('DTE');
+    expect(serialRole(t, ids.R1, 'Serial0/1/1')).toBe('none');
     applyConfig(t, ids.R1, 'interface s0/1/0\n ip address 10.0.0.1 255.255.255.252\n no shutdown');
     applyConfig(t, ids.R2, 'interface s0/1/0\n ip address 10.0.0.2 255.255.255.252\n no shutdown');
+    // no "clock rate" anywhere: the DCE end uses the default 2000000 bps (Packet Tracer / IOS 15)
     let up = getState(t).up.get(key(ids.R1, 'Serial0/1/0'));
     expect(up?.line).toBe(true);
-    expect(up?.proto).toBe(false);
-    expect(up?.why).toMatch(/clock rate/);
-    applyConfig(t, ids.R1, 'interface s0/1/0\n clock rate 64000'); // wrong end: still down
-    expect(getState(t).up.get(key(ids.R1, 'Serial0/1/0'))?.proto).toBe(false);
+    expect(up?.proto).toBe(true);
     applyConfig(t, ids.R2, 'interface s0/1/0\n clock rate 64000');
     up = getState(t).up.get(key(ids.R1, 'Serial0/1/0'));
     expect(up?.proto).toBe(true);
     expect(findIface(t.devices[ids.R2], 's0/1/0')?.clockRate).toBe(64000);
+    // the other end shutting down still takes the line down
+    applyConfig(t, ids.R2, 'interface s0/1/0\n shutdown');
+    expect(getState(t).up.get(key(ids.R1, 'Serial0/1/0'))?.line).toBe(false);
   });
 
   it('console cable: PC to router management port, ignored by the data plane', () => {

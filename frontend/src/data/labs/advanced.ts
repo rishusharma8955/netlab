@@ -384,7 +384,7 @@ export const advancedLabs: Lab[] = [
     expected: `R3#show ip route ospf
 O*E2  0.0.0.0/0 [110/1] via 10.0.23.1, GigabitEthernet0/1
 O     192.168.1.0/24 [110/30] via 10.0.23.1, GigabitEthernet0/1`,
-    errors: ['Reference bandwidth set on only some routers (inconsistent costs).', 'Forgetting default-information originate.', 'Serial link without clock rate on the DCE side.'],
+    errors: ['Reference bandwidth set on only some routers (inconsistent costs).', 'Forgetting default-information originate.', 'Clock rate typed on the DTE end of a serial link instead of the DCE end.'],
     start: ospfSquare(),
     checks: [
       { kind: 'ospfNbr', device: 'R1', count: 2 },

@@ -5,6 +5,7 @@ import { Maximize2, Power } from 'lucide-react';
 import type { Device, Topology } from '../../engine/types';
 import { getState, type DerivedState } from '../../engine/compute';
 import { key } from '../../engine/l2';
+import { DEFAULT_CLOCK_RATE } from '../../engine/cables';
 import { createDevice, emptyTopology, shortIfName } from '../../engine/devices';
 import { DEFAULT_MODEL, HW_MODULES, hardwarePorts, hwModel, hwModule, hwOf, modelsFor, moduleFits, type HwModel, type HwType, type ModuleSpec, type PortSpec, TYPE_LABEL } from '../../engine/hardware';
 import { C, LED, Label, ZoomView, portSize, staticPortInfo, type Led, type PanelCtx, type PortInfo } from './panel/kit';
@@ -87,7 +88,7 @@ function portInfo(topo: Topology, st: DerivedState, d: Device, spec: PortSpec): 
     } else rows.push(['IP address', i.ip ? `${i.ip} ${i.mask}` : 'unassigned']);
     if (spec.kind === 'serial' && link) {
       const dce = link.dce ? link.dce === d.id : undefined;
-      rows.push(['Serial', dce === undefined ? 'cable end not specified (older link): clock rate accepted on either end' : dce ? `DCE end - provides the clock${i.clockRate ? ` (clock rate ${i.clockRate})` : ': NO clock rate set'}` : 'DTE end - receives the clock from the DCE']);
+      rows.push(['Serial', dce === undefined ? 'cable end not specified (older link): clock rate accepted on either end' : dce ? `DCE end - provides the clock (${i.clockRate ? `clock rate ${i.clockRate}` : `default ${DEFAULT_CLOCK_RATE} bps - no "clock rate" set`})` : 'DTE end - receives the clock from the DCE']);
     }
     if (i.description) rows.push(['Description', i.description]);
     rows.push(['MAC address', spec.kind === 'serial' ? 'none (serial, HDLC/PPP)' : i.mac]);
@@ -101,7 +102,9 @@ function portInfo(topo: Topology, st: DerivedState, d: Device, spec: PortSpec): 
 // ---------------------------------------------------------------------------
 export function ModuleArt({ mod, width = 150 }: { mod: ModuleSpec; width?: number }) {
   const ps: PortSpec = { name: '', kind: 'eth', bw: mod.bw, connector: mod.connector, speed: mod.speed };
-  const { w } = portSize(ps);
+  const full = portSize(ps).w;
+  // many ports (NM-8A/S): draw narrower connectors so they do not overlap
+  const w = Math.min(full, (width - 20) / mod.count - 3);
   const step = Math.min((width - 20) / mod.count, w + 10);
   return (
     <svg viewBox={`0 0 ${width} 44`} className="block w-full">
@@ -418,6 +421,13 @@ function PortRows({ info }: { info: PortInfo }) {
 // catalogue of all models (Device Configuration page)
 // ---------------------------------------------------------------------------
 
+/** "4 HWIC + 1 NM slots" */
+function slotSummary(m: HwModel): string {
+  const n = new Map<string, number>();
+  for (const s of m.slots) n.set(s.family, (n.get(s.family) ?? 0) + 1);
+  return `${[...n].map(([f, k]) => `${k} ${f.toUpperCase()}`).join(' + ')} slot${m.slots.length === 1 ? '' : 's'}`;
+}
+
 function CatalogueItem({ m, dev, onAdd }: { m: HwModel; dev: Device; onAdd: (type: HwType, model: string) => void }) {
   const hw = { model: m.id, modules: m.defaultModules || {} };
   const ports = hardwarePorts(hw);
@@ -434,7 +444,7 @@ function CatalogueItem({ m, dev, onAdd }: { m: HwModel; dev: Device; onAdd: (typ
         <span className="text-xs text-muted">
           {m.series} · ~{m.year} · {sim} cable port{sim === 1 ? '' : 's'}
           {ports.some((p) => p.kind === 'wireless') ? ' + Wi-Fi' : ''}
-          {m.slots.length ? ` · ${m.slots.length} ${m.slots[0].family.toUpperCase()} slots` : ''}
+          {m.slots.length ? ` · ${slotSummary(m)}` : ''}
         </span>
         <Button size="sm" className="ml-auto" onClick={() => onAdd(m.type, m.id)}>
           Add to simulator
@@ -474,7 +484,7 @@ export function HardwareCatalogue({ onAdd }: { onAdd: (type: HwType, model: stri
               <div className="mt-2 text-sm font-semibold">{m.name}</div>
               <div className="text-xs text-muted">{m.description}</div>
               <div className="mt-1 text-xs">
-                {m.count} x {m.portType} · {m.connector} · fits {m.family === 'nim' ? 'NIM slots (ISR 4000, Catalyst 8200)' : m.family === 'wic' ? 'WIC, HWIC and EHWIC slots' : 'HWIC and EHWIC slots (ISR G1 / G2)'}
+                {m.count} x {m.portType} · {m.connector} · fits {m.family === 'nim' ? 'NIM slots (ISR 4000, Catalyst 8200)' : m.family === 'nm' ? 'the NM slot (2621XM, 2811)' : m.family === 'wic' ? 'WIC, HWIC and EHWIC slots' : 'HWIC and EHWIC slots (ISR G1 / G2)'}
               </div>
             </div>
           ))}

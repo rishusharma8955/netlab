@@ -80,7 +80,7 @@ function Simulator() {
       if ('error' in r) return toast(r.error, 'error');
       const e = connectFn(a, r.ai, b, r.bi, r.cable);
       if (e) toast(e, 'error');
-      else toast(`Auto: ${t.devices[a].name} ${r.ai} ↔ ${t.devices[b].name} ${r.bi} with ${CABLE_CHOICES.find((x) => x.id === r.cable)?.label}${r.cable === 'serial-dce' ? ` (${t.devices[a].name} is DCE - set "clock rate 64000" there)` : ''}`, 'ok');
+      else toast(`Auto: ${t.devices[a].name} ${r.ai} ↔ ${t.devices[b].name} ${r.bi} with ${CABLE_CHOICES.find((x) => x.id === r.cable)?.label}${r.cable === 'serial-dce' ? ` (${t.devices[a].name} is the DCE end and provides the clock)` : ''}`, 'ok');
     },
     [connectFn, toast],
   );

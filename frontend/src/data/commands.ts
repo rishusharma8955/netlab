@@ -55,7 +55,7 @@ export const COMMAND_REF = [
   c('Interfaces', 'no shutdown', 'if', 'Enable an interface (router interfaces are shut down by default).', 'no shutdown', 'no shutdown', ['shutdown'], '%LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to up'),
   c('Interfaces', 'shutdown', 'if', 'Administratively disable an interface.', 'shutdown', 'shutdown', ['no shutdown']),
   c('Interfaces', 'description', 'if', 'Add a text label to an interface (documentation).', 'description <text>', 'description Link to ISP', ['show interfaces description']),
-  c('Interfaces', 'clock rate', 'if', 'Set the clock on the DCE end of a serial link.', 'clock rate <bps>', 'clock rate 64000', ['show interfaces']),
+  c('Interfaces', 'clock rate', 'if', 'Set the clock on the DCE end of a serial link (without it the DCE uses its default, 2000000 bps in Packet Tracer and IOS 15).', 'clock rate <bps>', 'clock rate 64000', ['show interfaces']),
   c('Interfaces', 'speed', 'if', 'Set interface speed.', 'speed {10|100|1000|auto}', 'speed auto', ['duplex'], undefined, true),
   c('Interfaces', 'duplex', 'if', 'Set duplex mode.', 'duplex {half|full|auto}', 'duplex full', ['speed'], undefined, true),
   c('Interfaces', 'encapsulation dot1Q', 'if', 'Bind a router sub-interface to a VLAN (router-on-a-stick).', 'encapsulation dot1Q <vlan> [native]', 'encapsulation dot1Q 10', ['interface', 'switchport mode trunk']),

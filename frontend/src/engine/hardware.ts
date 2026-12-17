@@ -20,7 +20,7 @@ export interface AuxSpec {
   label: string;
   note?: string;
 }
-export type SlotFamily = 'wic' | 'hwic' | 'ehwic' | 'nim';
+export type SlotFamily = 'wic' | 'hwic' | 'ehwic' | 'nim' | 'nm';
 export type PortType = 'Serial' | 'GigabitEthernet' | 'FastEthernet';
 
 export interface PortSpec {
@@ -93,6 +93,9 @@ const range = (n: number, start = 0) => Array.from({ length: n }, (_, i) => i + 
 const g3 = (slot: string) => (t: PortType, p: number) => `${t}${slot}/${p}`;
 const slots = (family: SlotFamily, label: string, ids: string[]): SlotSpec[] => ids.map((id, k) => ({ id, label: `${label} ${k}`, family, ifName: g3(id) }));
 
+/** the network-module (NM) slot of 2600XM / 2800 routers: slot 1, ports Serial1/0 ... */
+const NM_SLOT_1: SlotSpec = { id: '1', label: 'NM slot', family: 'nm', ifName: g3('1') };
+
 const ROUTER_MGMT_OLD = ['Console (RJ-45)', 'AUX (RJ-45)'];
 const ROUTER_MGMT = ['Console (RJ-45)', 'AUX (RJ-45)', 'USB Console (mini-B)'];
 const SWITCH_MGMT_OLD = ['Console (RJ-45)'];
@@ -105,6 +108,8 @@ export const HW_MODULES: ModuleSpec[] = [
   { id: 'HWIC-2T', family: 'hwic', name: 'HWIC-2T', description: '2-port high-speed serial WAN interface card (Smart Serial). The usual card for CCNA serial links.', portType: 'Serial', count: 2, bw: T1, speed: 'Serial up to 8 Mbps', connector: 'Smart Serial' },
   { id: 'HWIC-4T', family: 'hwic', name: 'HWIC-4T', description: '4-port high-speed serial WAN interface card (Smart Serial).', portType: 'Serial', count: 4, bw: T1, speed: 'Serial up to 8 Mbps', connector: 'Smart Serial' },
   { id: 'HWIC-1GE-SFP', family: 'hwic', name: 'HWIC-1GE-SFP', description: '1-port routed Gigabit Ethernet card with an SFP slot (fibre or copper SFP).', portType: 'GigabitEthernet', count: 1, bw: GE, speed: '1000 Mbps', connector: 'SFP' },
+  { id: 'NM-4A/S', family: 'nm', name: 'NM-4A/S', description: '4-port async/sync serial network module for the NM slot of 2600XM / 2800 routers (sync up to 128 kbps on real hardware).', portType: 'Serial', count: 4, bw: T1, speed: 'Serial (sync up to 128 kbps)', connector: 'DB-60' },
+  { id: 'NM-8A/S', family: 'nm', name: 'NM-8A/S', description: '8-port async/sync serial network module for the NM slot of 2600XM / 2800 routers. Packet Tracer labs often use it: ports Serial1/0 - Serial1/7.', portType: 'Serial', count: 8, bw: T1, speed: 'Serial (sync up to 128 kbps)', connector: 'DB-60' },
   { id: 'NIM-2T', family: 'nim', name: 'NIM-2T', description: '2-port serial network interface module for ISR 4000 / Catalyst 8200.', portType: 'Serial', count: 2, bw: T1, speed: 'Serial up to 8 Mbps', connector: 'Smart Serial' },
   { id: 'NIM-4T', family: 'nim', name: 'NIM-4T', description: '4-port serial network interface module.', portType: 'Serial', count: 4, bw: T1, speed: 'Serial up to 8 Mbps', connector: 'Smart Serial' },
   { id: 'NIM-1GE-CU-SFP', family: 'nim', name: 'NIM-1GE-CU-SFP', description: '1-port routed Gigabit Ethernet module (RJ-45 or SFP).', portType: 'GigabitEthernet', count: 1, bw: GE, speed: '1000 Mbps', connector: 'RJ-45' },
@@ -117,6 +122,7 @@ export const SLOT_ACCEPTS: Record<SlotFamily, SlotFamily[]> = {
   hwic: ['wic', 'hwic'],
   ehwic: ['wic', 'hwic'],
   nim: ['nim'],
+  nm: ['nm'],
 };
 
 // --- models --------------------------------------------------------------------
@@ -129,11 +135,12 @@ export const HW_MODELS: HwModel[] = [
     series: '2600XM series',
     year: 2002,
     era: 'Legacy',
-    summary: '2 x FastEthernet, 2 WIC slots. Classic lab router; serial ports are numbered Serial0/0 - 0/3 (two-part names).',
+    summary: '2 x FastEthernet, 2 WIC slots, 1 NM slot. Classic lab router; WIC serial ports are Serial0/0 - 0/3, NM serial ports Serial1/0 ... (two-part names).',
     ports: [eth('FastEthernet0/0', FE), eth('FastEthernet0/1', FE)],
     slots: [
       { id: 'W0', label: 'WIC 0', family: 'wic', ifName: (t, p) => `${t}0/${p}` },
       { id: 'W1', label: 'WIC 1', family: 'wic', ifName: (t, p) => `${t}0/${p + 2}` },
+      NM_SLOT_1,
     ],
     mgmt: ROUTER_MGMT_OLD,
     powerSwitch: true,
@@ -158,9 +165,9 @@ export const HW_MODELS: HwModel[] = [
     series: 'ISR G1',
     year: 2004,
     era: 'Legacy',
-    summary: '2 x FastEthernet, 4 HWIC slots.',
+    summary: '2 x FastEthernet, 4 HWIC slots, 1 NM slot (slot 1: an NM-8A/S gives Serial1/0 - 1/7, as in many Packet Tracer labs).',
     ports: [eth('FastEthernet0/0', FE), eth('FastEthernet0/1', FE)],
-    slots: slots('hwic', 'HWIC', ['0/0', '0/1', '0/2', '0/3']),
+    slots: [...slots('hwic', 'HWIC', ['0/0', '0/1', '0/2', '0/3']), NM_SLOT_1],
     mgmt: ROUTER_MGMT_OLD,
     powerSwitch: true,
   },

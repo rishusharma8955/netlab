@@ -11,6 +11,7 @@ import { isIp, isValidMask, ipToInt, networkOf, broadcastOf, maskToPrefix, parse
 import { aclKind } from '../acl';
 import { parseAclEntry } from './aclparse';
 import { key } from '../l2';
+import { DEFAULT_CLOCK_RATE, serialRole } from '../cables';
 import { runningConfig } from './runconfig';
 import * as S from './show';
 import { ping, traceroute, appRequest } from '../sim';
@@ -225,8 +226,8 @@ cmd(EXEC, 'show controllers <if:if>', (c, a) => {
   const L = [`Interface ${i.name}`, 'Hardware is PowerQUICC MPC860 (PacketShala simulated)'];
   if (!l) L.push('No serial cable attached');
   else if (!l.dce) L.push(`V.35 cable attached (end not specified - older PacketShala link)${i.clockRate ? `, clock rate ${i.clockRate}` : ''}`);
-  else if (l.dce === c.d.id) L.push(i.clockRate ? `DCE V.35, clock rate ${i.clockRate}` : 'DCE V.35, no clock  <-- configure "clock rate 64000" on this interface');
-  else L.push('DTE V.35 TX and RX clocks detected');
+  else if (serialRole(c.topo, c.d.id, i.name) === 'DCE') L.push(`DCE V.35, clock rate ${i.clockRate ?? DEFAULT_CLOCK_RATE}${i.clockRate ? '' : '  (default - set your own with "clock rate")'}`);
+  else L.push(`DTE V.35 TX and RX clocks detected${i.clockRate ? '\n(PacketShala: this is the DTE end - its "clock rate" is not used, the DCE end clocks the line)' : ''}`);
   c.out.push(L.join('\n'));
 }, { devs: 'router,firewall' });
 cmd(EXEC, 'show interfaces status', (c) => c.out.push(S.showIfStatus(c.topo, c.d)), { devs: SW });
