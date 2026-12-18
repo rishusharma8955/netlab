@@ -62,5 +62,13 @@ export function useStats() {
   const nextTopic = currentModule.topics.find((t) => !topics[t.id]?.completed);
   const nextLab = ALL_LABS.find((l) => labs[l.id]?.status === 'in_progress') ?? ALL_LABS.find((l) => labs[l.id]?.status !== 'completed');
   const nextTrouble = TROUBLE.find((p) => !trouble[p.id]?.solved);
-  return { ...data, labsDone, labsStarted, topicsDone, troubleDone, quizzes, quizAvg, bestExam, scores, weak, strong, progress, currentModule, nextTopic, nextLab, nextTrouble };
+  // practice time: the series covers the last 30 days (total_minutes is all-time)
+  const series = data.activity.series;
+  const minutes30 = series.reduce((a, d) => a + d.minutes, 0);
+  const activeDays = series.filter((d) => d.minutes > 0).length;
+  const todayMinutes = series.length ? series[series.length - 1].minutes : 0;
+  // streak: days in a row with practice, ending today (or yesterday if nothing yet today)
+  let streak = 0;
+  for (let i = series.length - 1 - (todayMinutes > 0 ? 0 : 1); i >= 0 && series[i].minutes > 0; i--) streak++;
+  return { ...data, minutes30, activeDays, todayMinutes, streak, labsDone, labsStarted, topicsDone, troubleDone, quizzes, quizAvg, bestExam, scores, weak, strong, progress, currentModule, nextTopic, nextLab, nextTrouble };
 }

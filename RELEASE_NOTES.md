@@ -1,4 +1,21 @@
-**What is new in 1.8.3: new lessons for RIP, EIGRP, redistribution and virtualization**
+**What is new in 1.9.0: a new look and Ctrl+K search**
+
+- **New look**: deeper, cleaner colours in dark and light theme, softer cards with a small lift on hover, clear focus outlines for keyboard users and short fade-in animations. If animation effects are turned off in Windows (Settings > Accessibility > Visual effects), PacketShala leaves them out too.
+- **Sidebar in groups**: Practice (Simulator, Devices, Labs, Troubleshooting, Office), Learn (Learning, Quiz, Subnetting, Commands) and Track (Notes, Progress). The page you are on has a blue bar next to it, and Settings sits at the bottom. The main pages now show their icon next to the title.
+- **Search everything with Ctrl+K** (or the search button at the top of the sidebar), from any page, also from the simulator:
+  - pages, lessons, labs, troubleshooting tickets, office labs and commands from the Command Reference (Enter opens that command's card);
+  - quick actions: switch dark/light theme, open or close the AI assistant;
+  - use the arrow keys and Enter, Esc closes it; when the box is empty it lists the last things you opened.
+- **New Dashboard**:
+  - a **CCNA ready** ring (40% lessons + 40% labs + 20% quiz average) with the three parts next to it;
+  - your **exam countdown** (set the exam date in Settings > Profile), a **practice streak** (days in a row with practice) and today's practice minutes;
+  - **Continue where you left off**: your next lesson, next lab and next troubleshooting ticket, each one click away;
+  - progress per CCNA module, practice minutes of the last 14 days, weak quiz topics, a timeline of recent activity and quick links to the tools.
+- **CCNA Learning**: every module has a progress ring and shows its exam weight.
+- **Fix**: the Dashboard and Progress pages said "practice time (last 30 days)" but showed the total of all time. They now show the last 30 days, with the all-time total underneath.
+- **Fix**: the level tabs on the Labs page showed old lab numbers; they now show how many labs each level has.
+
+**Also in 1.8.3: new lessons for RIP, EIGRP, redistribution and virtualization**
 
 - **CCNA Learning > Module 3** has three new lessons, each in English and Hinglish with commands, common mistakes and a quiz:
   - **RIP**: hop count, v1 vs v2, classful network statements, auto-summary, split horizon, passive interfaces.

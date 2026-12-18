@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { COMMAND_REF, CATEGORIES } from '../data/commands';
 import { api } from '../lib/api';
 import { useApp } from '../lib/store';
@@ -6,9 +7,11 @@ import { Badge, Button, Card, Code, Input, PageHeader, cx } from '../components/
 import { NotebookPen } from 'lucide-react';
 
 export function CommandsPage() {
-  const [q, setQ] = useState('');
+  // the search box (Ctrl+K) links here as /commands?q=<command>
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(params.get('q') ?? '');
   const [cat, setCat] = useState('');
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(params.get('q'));
   const { toast, backendOk } = useApp();
   const ql = q.toLowerCase();
   const list = COMMAND_REF.filter((c) => (!cat || c.category === cat) && (!q || (c.cmd + ' ' + c.purpose + ' ' + c.syntax).toLowerCase().includes(ql)));

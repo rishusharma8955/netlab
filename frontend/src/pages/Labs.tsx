@@ -34,9 +34,14 @@ export function LabsPage() {
           onChange={setLevel}
           tabs={[
             { id: 'all', label: 'All' },
-            { id: 'Beginner', label: 'Beginner (1-10)' },
-            { id: 'Intermediate', label: 'Intermediate (11-26)' },
-            { id: 'Advanced', label: 'Advanced (27-35)' },
+            ...(['Beginner', 'Intermediate', 'Advanced'] as const).map((lv) => ({
+              id: lv,
+              label: (
+                <span>
+                  {lv} <span className="ml-0.5 rounded-full bg-panel2 px-1.5 text-[11px] text-muted tabular-nums">{ALL_LABS.filter((l) => l.level === lv).length}</span>
+                </span>
+              ),
+            })),
           ]}
         />
         <Input placeholder="Search labs…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />

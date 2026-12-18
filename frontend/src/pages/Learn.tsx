@@ -7,7 +7,7 @@ import { QUIZ_BANK, shuffle, shuffleOptions } from '../data/quiz';
 import { useApp } from '../lib/store';
 import { api } from '../lib/api';
 import { startMission } from '../lib/missions';
-import { Badge, Bi, Button, Card, Code, Input, Md, PageHeader, Progress, Textarea, Modal } from '../components/ui';
+import { Badge, Bi, Button, Card, Code, Input, Md, PageHeader, ProgressRing, Textarea, Modal } from '../components/ui';
 import { QuizRunner } from '../components/QuizRunner';
 
 export function LearnPage() {
@@ -37,32 +37,28 @@ export function LearnPage() {
           if (q && list.length === 0) return null;
           const mdone = m.topics.filter((t) => topics[t.id]?.completed).length;
           return (
-            <Card
-              key={m.id}
-              title={
-                <span>
-                  Module {m.num}: {m.title} <span className="ml-1 text-xs font-normal text-muted">exam weight {m.weight}</span>
-                </span>
-              }
-              actions={
-                <span className="text-xs text-muted tabular-nums">
-                  {mdone}/{m.topics.length}
-                </span>
-              }
-            >
-              <p className="mb-2 text-sm text-muted">{m.intro}</p>
-              <Progress value={(100 * mdone) / m.topics.length} className="mb-3 h-1.5" />
-              <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+            <section key={m.id} className="rounded-xl border border-line bg-panel p-4 shadow-[var(--c-shadow)]">
+              <div className="flex items-start gap-4">
+                <ProgressRing value={(100 * mdone) / m.topics.length} size={64} stroke={6} tone={mdone === m.topics.length ? 'ok' : 'accent'} label={<span className="text-[13px]">{mdone}/{m.topics.length}</span>} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-semibold tracking-wide text-muted uppercase">
+                    Module {m.num} · exam weight {m.weight}
+                  </div>
+                  <h2 className="text-base font-semibold">{m.title}</h2>
+                  <p className="mt-1 text-sm text-muted">{m.intro}</p>
+                </div>
+              </div>
+              <ul className="mt-3 grid gap-x-3 gap-y-0.5 border-t border-line pt-3 sm:grid-cols-2">
                 {list.map((t) => (
                   <li key={t.id}>
-                    <Link to={`/learn/${t.id}`} className="flex items-center gap-1.5 text-sm hover:text-accent">
-                      {topics[t.id]?.completed ? <CheckCircle2 size={14} className="text-ok" /> : <Circle size={14} className="text-muted" />}
-                      {t.title}
+                    <Link to={`/learn/${t.id}`} className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm hover:bg-panel2 hover:text-accent">
+                      {topics[t.id]?.completed ? <CheckCircle2 size={14} className="shrink-0 text-ok" /> : <Circle size={14} className="shrink-0 text-muted" />}
+                      <span className="min-w-0">{t.title}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-            </Card>
+            </section>
           );
         })}
       </div>

@@ -20,44 +20,72 @@
 }
 
 :root {
-  --c-bg: #eef1f5;
+  --c-bg: #eef2f7;
   --c-panel: #ffffff;
-  --c-panel2: #f5f7fa;
-  --c-line: #d7dde5;
-  --c-fg: #1b2430;
-  --c-muted: #5d6b7c;
-  --c-accent: #257de0;
-  --c-accent2: #1b64be;
+  --c-panel2: #f4f6fa;
+  --c-line: #d9e0ea;
+  --c-fg: #17202c;
+  --c-muted: #5a6879;
+  --c-accent: #2275dd;
+  --c-accent2: #185fb8;
   --c-ok: #0b7a2a;
   --c-warn: #a86400;
   --c-bad: #c62828;
   --c-term: #0d1117;
   --c-termfg: #d6e2ee;
-  --chart-1: #257de0;
+  --chart-1: #2275dd;
   --chart-grid: #e3e8ee;
+  --c-glow: rgba(34, 117, 221, 0.07);
+  --c-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.04);
+  --c-shadow-lg: 0 10px 30px -12px rgba(16, 24, 40, 0.25);
   color-scheme: light;
 }
 .dark {
-  --c-bg: #0b1017;
-  --c-panel: #131a24;
-  --c-panel2: #19222e;
-  --c-line: #263243;
-  --c-fg: #e3e9f0;
-  --c-muted: #8c9bad;
-  --c-accent: #338ced;
-  --c-accent2: #5aa3f0;
-  --c-ok: #2fbf55;
-  --c-warn: #e0a030;
-  --c-bad: #ef5350;
-  --c-term: #070b10;
+  --c-bg: #090d14;
+  --c-panel: #10161f;
+  --c-panel2: #161e2a;
+  --c-line: #222c3b;
+  --c-fg: #e6ecf3;
+  --c-muted: #8b9aae;
+  --c-accent: #3a8ef0;
+  --c-accent2: #64a7f4;
+  --c-ok: #33c25c;
+  --c-warn: #e2a536;
+  --c-bad: #f05a57;
+  --c-term: #060a0f;
   --c-termfg: #cfe3d4;
-  --chart-1: #338ced;
+  --chart-1: #3a8ef0;
   --chart-grid: #222c39;
+  --c-glow: rgba(58, 142, 240, 0.09);
+  --c-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --c-shadow-lg: 0 16px 40px -16px rgba(0, 0, 0, 0.7);
   color-scheme: dark;
 }
 
 html, body, #root { height: 100%; }
-body { background: var(--c-bg); color: var(--c-fg); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 14px; }
+body { background: var(--c-bg); color: var(--c-fg); font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 14px; -webkit-font-smoothing: antialiased; }
+::selection { background: color-mix(in srgb, var(--c-accent) 35%, transparent); }
+:where(button, a, [role="tab"], [role="option"], summary):focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; border-radius: 6px; }
+
+/* soft light from the top-left corner of every page (not the simulator canvas) */
+.nl-glow { background: radial-gradient(900px 420px at 0% 0%, var(--c-glow), transparent 70%), radial-gradient(700px 380px at 100% 0%, var(--c-glow), transparent 70%); }
+
+/* cards that open something lift a little on hover */
+.nl-lift { transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.nl-lift:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line)); box-shadow: var(--c-shadow-lg); }
+
+@keyframes nl-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes nl-pop { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes nl-toast { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes nl-fade { from { opacity: 0; } to { opacity: 1; } }
+.nl-page { animation: nl-in .22s ease-out both; }
+.nl-pop { animation: nl-pop .16s ease-out both; }
+.nl-toast { animation: nl-toast .2s ease-out both; }
+.nl-fade { animation: nl-fade .15s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .nl-page, .nl-pop, .nl-toast, .nl-fade { animation: none; }
+  .nl-lift, .nl-lift:hover { transition: none; transform: none; }
+}
 * { scrollbar-width: thin; scrollbar-color: var(--c-line) transparent; }
 
 .prose-nl h1 { font-size: 1.4rem; font-weight: 700; margin: .6rem 0; }

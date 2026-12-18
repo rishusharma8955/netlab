@@ -43,8 +43,10 @@ export function ProgressPage() {
           </div>
         </Card>
         <Card title="Practice time (30 days)">
-          <div className="text-3xl font-bold tabular-nums">{fmtHours(s.activity.total_minutes)}</div>
-          <div className="text-xs text-muted">{activeDays} active days</div>
+          <div className="text-3xl font-bold tabular-nums">{fmtHours(s.minutes30)}</div>
+          <div className="text-xs text-muted">
+            {activeDays} active days · {fmtHours(s.activity.total_minutes)} in total
+          </div>
         </Card>
       </div>
 

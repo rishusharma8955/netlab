@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import {
-  LayoutDashboard, Network, Settings2, FlaskConical, GraduationCap, Calculator, Wrench, ListChecks, Building2, BarChart3, Settings, BookText, NotebookPen, AlertTriangle, CheckCircle2, Info, XCircle, Pin, PinOff,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, XCircle, Pin, PinOff, Search } from 'lucide-react';
 import { useApp } from './lib/store';
 import { api } from './lib/api';
 import { cx } from './components/ui';
@@ -20,26 +18,34 @@ import { NotesPage } from './pages/Notes';
 import { ProgressPage } from './pages/Progress';
 import { SettingsPage } from './pages/Settings';
 import { AssistantButton, AssistantPanel } from './components/Assistant';
+import { CommandPalette } from './components/CommandPalette';
+import { usePalette } from './components/paletteStore';
+import { NAV_GROUPS, SETTINGS_NAV, type NavItem } from './components/nav';
 
-export const VERSION = '1.8.3';
-
-const NAV = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/simulator', label: 'Network Simulator', icon: Network },
-  { to: '/devices', label: 'Device Configuration', icon: Settings2 },
-  { to: '/labs', label: 'Practical Labs', icon: FlaskConical },
-  { to: '/learn', label: 'CCNA Learning', icon: GraduationCap },
-  { to: '/subnetting', label: 'Subnetting Calculator', icon: Calculator },
-  { to: '/troubleshooting', label: 'Troubleshooting', icon: Wrench },
-  { to: '/quiz', label: 'Quiz & Mock Exams', icon: ListChecks },
-  { to: '/office', label: 'Office Network Labs', icon: Building2 },
-  { to: '/commands', label: 'Command Reference', icon: BookText },
-  { to: '/notes', label: 'Notes', icon: NotebookPen },
-  { to: '/progress', label: 'Progress Reports', icon: BarChart3 },
-  { to: '/settings', label: 'Settings', icon: Settings },
-];
+export const VERSION = '1.9.0';
 
 const SIDEBAR_KEY = 'netlab.sidebar';
+
+function SideLink({ n, open, onPick }: { n: NavItem; open: boolean; onPick: () => void }) {
+  const Icon = n.icon;
+  return (
+    <NavLink
+      to={n.to}
+      end={n.to === '/'}
+      title={open ? undefined : n.label}
+      onClick={onPick}
+      className={({ isActive }) =>
+        cx(
+          'relative mx-2 flex items-center gap-2.5 rounded-md px-[11px] py-[7px] text-sm whitespace-nowrap transition-colors',
+          isActive ? 'bg-accent/12 font-medium text-accent before:absolute before:top-1.5 before:bottom-1.5 before:-left-2 before:w-[3px] before:rounded-r before:bg-accent' : 'text-muted hover:bg-panel2 hover:text-fg',
+        )
+      }
+    >
+      <Icon size={17} className="shrink-0" />
+      <span className={cx(!open && 'invisible')}>{n.label}</span>
+    </NavLink>
+  );
+}
 
 /**
  * Left navigation. By default it is a narrow strip of icons, so the simulator gets the room;
@@ -98,23 +104,36 @@ function Sidebar() {
             {pinned ? <PinOff size={15} /> : <Pin size={15} />}
           </button>
         </div>
-        <nav className="flex-1 overflow-x-hidden overflow-y-auto py-2">
-          {NAV.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              title={open ? undefined : label}
-              onClick={() => !pinned && setHover(false)}
-              className={({ isActive }) =>
-                cx('mx-2 flex items-center gap-2.5 rounded-md px-[11px] py-2 text-sm whitespace-nowrap', isActive ? 'bg-accent/15 font-medium text-accent' : 'text-muted hover:bg-panel2 hover:text-fg')
-              }
-            >
-              <Icon size={17} className="shrink-0" />
-              <span className={cx(!open && 'invisible')}>{label}</span>
-            </NavLink>
+        <div className="px-2 pt-2">
+          <button
+            onClick={() => usePalette.getState().setOpen(true)}
+            title={open ? undefined : 'Search (Ctrl+K)'}
+            aria-label="Search PacketShala (Ctrl+K)"
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-md border border-line bg-panel2/70 px-[10px] py-1.5 text-sm text-muted hover:border-accent/50 hover:text-fg"
+          >
+            <Search size={16} className="shrink-0" />
+            <span className={cx('flex-1 text-left whitespace-nowrap', !open && 'invisible')}>Search…</span>
+            <kbd className={cx('rounded border border-line px-1 text-[10px] whitespace-nowrap', !open && 'invisible')}>Ctrl K</kbd>
+          </button>
+        </div>
+        <nav className="flex-1 overflow-x-hidden overflow-y-auto py-1">
+          {NAV_GROUPS.map((g, gi) => (
+            <div key={g.title} className={cx(gi > 0 && 'mt-1')}>
+              {gi > 0 && (
+                <div className="relative mx-2 h-6">
+                  <span className={cx('absolute inset-x-[11px] top-1/2 border-t border-line transition-opacity', open && 'opacity-0')} />
+                  <span className={cx('absolute top-1.5 left-[11px] text-[10px] font-semibold tracking-wider whitespace-nowrap text-muted uppercase transition-opacity', !open && 'opacity-0')}>{g.title}</span>
+                </div>
+              )}
+              {g.items.map((n) => (
+                <SideLink key={n.to} n={n} open={open} onPick={() => !pinned && setHover(false)} />
+              ))}
+            </div>
           ))}
         </nav>
+        <div className="pb-1">
+          <SideLink n={SETTINGS_NAV} open={open} onPick={() => !pinned && setHover(false)} />
+        </div>
         <div className="border-t border-line px-2 pt-2">
           <AssistantButton className={cx('w-full justify-center', !open && 'px-0')} iconOnly={!open} />
         </div>
@@ -131,7 +150,7 @@ function Toasts() {
   return (
     <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex flex-col gap-2">
       {toasts.map((t) => (
-        <div key={t.id} className="pointer-events-auto flex max-w-sm items-start gap-2 rounded-md border border-line bg-panel px-3 py-2 text-sm shadow-lg">
+        <div key={t.id} role="status" className="nl-toast pointer-events-auto flex max-w-sm items-start gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm shadow-[var(--c-shadow-lg)]">
           {t.kind === 'ok' ? <CheckCircle2 size={16} className="mt-0.5 text-ok" /> : t.kind === 'error' ? <XCircle size={16} className="mt-0.5 text-bad" /> : <Info size={16} className="mt-0.5 text-accent" />}
           <span>{t.text}</span>
         </div>
@@ -166,7 +185,7 @@ export default function App() {
             Backend not reachable - progress, projects and notes cannot be saved. Start PacketShala with START.bat. The simulator still works (workspace is kept in the browser).
           </div>
         )}
-        <div className={cx('min-h-0 flex-1', full ? 'overflow-hidden' : 'overflow-y-auto')}>
+        <div key={full ? 'sim' : loc.pathname + loc.search} className={cx('min-h-0 flex-1', full ? 'overflow-hidden' : 'nl-glow nl-page overflow-y-auto')}>
           <Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/simulator" element={<SimulatorPage />} />
@@ -189,6 +208,7 @@ export default function App() {
         </div>
       </main>
       <AssistantPanel />
+      <CommandPalette />
       <Toasts />
     </div>
   );
