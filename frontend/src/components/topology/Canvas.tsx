@@ -3,6 +3,7 @@ import {
   ReactFlow,
   Background,
   Controls,
+  ControlButton,
   MiniMap,
   Handle,
   NodeToolbar,
@@ -27,6 +28,11 @@ import type { CableType, CanvasNote, Device, DeviceType, Link, Topology } from '
 import { DeviceIcon } from '../DeviceIcon';
 import { isConsoleCable, isSerialCable } from '../../engine/cables';
 import { cx } from '../ui';
+import { usePref } from '../../lib/prefs';
+import { Map as MapIcon } from 'lucide-react';
+
+const MAP_MIN = 100;
+const MAP_MAX = 420;
 
 export type DevNode = Node<{ dev: Device; ips: string[]; showIps: boolean; problem: boolean; connecting: boolean }, 'device'>;
 export type NoteNode = Node<{ note: CanvasNote }, 'note'>;
@@ -660,6 +666,22 @@ export function TopologyCanvas({ readOnly = false, onRequestConnect }: { readOnl
     setGhost(null);
   };
 
+  // overview map (bottom right): can be hidden, resized from its top-left corner, and never
+  // takes more than about a third of a small canvas
+  const [mapOn, setMapOn] = usePref('minimap.on', true);
+  const [mapSize, setMapSize] = usePref('minimap.width', 200);
+  const mapDrag = useRef<{ x: number; w: number } | null>(null);
+  const [canvasW, setCanvasW] = useState(1200);
+  useEffect(() => {
+    const el = wrapper.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => setCanvasW(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const mapW = Math.max(MAP_MIN, Math.min(mapSize, Math.round(canvasW * 0.32)));
+  const mapH = Math.round(mapW * 0.66);
+
   return (
     <div
       ref={wrapper}
@@ -735,9 +757,31 @@ export function TopologyCanvas({ readOnly = false, onRequestConnect }: { readOnl
         proOptions={{ hideAttribution: true }}
       >
         <Background gap={24} size={1} color="var(--c-line)" />
-        <Controls showInteractive={false} />
-        <MiniMap pannable zoomable nodeColor={(n) => (n.type === 'note' ? '#e3cf5a' : 'var(--c-accent)')} maskColor="rgba(0,0,0,.25)" style={{ background: 'var(--c-panel)' }} />
+        <Controls showInteractive={false}>
+          <ControlButton onClick={() => setMapOn(!mapOn)} title={mapOn ? 'Hide the overview map' : 'Show the overview map'} aria-label={mapOn ? 'Hide the overview map' : 'Show the overview map'} aria-pressed={mapOn}>
+            <MapIcon size={14} />
+          </ControlButton>
+        </Controls>
+        {mapOn && <MiniMap pannable zoomable nodeColor={(n) => (n.type === 'note' ? '#e3cf5a' : 'var(--c-accent)')} maskColor="rgba(0,0,0,.25)" style={{ background: 'var(--c-panel)', width: mapW, height: mapH }} />}
       </ReactFlow>
+      {mapOn && (
+        <div
+          className="absolute z-[6] h-3 w-3 cursor-nwse-resize rounded-sm border border-line bg-panel2 hover:border-accent"
+          style={{ right: 15 + mapW - 6, bottom: 15 + mapH - 6 }}
+          title="Drag to make the overview map bigger or smaller"
+          role="separator"
+          aria-label="Resize the overview map"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            mapDrag.current = { x: e.clientX, w: mapW };
+          }}
+          onPointerMove={(e) => {
+            if (!mapDrag.current) return;
+            setMapSize(Math.round(Math.max(MAP_MIN, Math.min(MAP_MAX, mapDrag.current.w + mapDrag.current.x - e.clientX))));
+          }}
+          onPointerUp={() => (mapDrag.current = null)}
+        />
+      )}
       {placing && ghost && (
         <div className="pointer-events-none absolute z-10 opacity-60" style={{ left: ghost.x - 23, top: ghost.y - 23 }}>
           {placing.type === 'note' ? <div className="rounded border border-[#e3cf5a] bg-[#fff6b3] px-2 py-1 text-[11px] text-[#3b3200]">Note</div> : <DeviceIcon type={placing.type} size={46} />}

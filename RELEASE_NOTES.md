@@ -1,4 +1,11 @@
-**What is new in 1.8.1: smaller window for side-by-side practice**
+**What is new in 1.8.2: devices and cables at the bottom, adjustable overview map**
+
+- **Devices and cables can sit at the bottom of the simulator**, like in Packet Tracer, so the canvas gets the full width. Pick a category on the left of the bar (Connections, Network, Wireless, End devices, WAN, Models) and its devices or cables appear next to it; the line under them names what you point at.
+  - In a narrow window (less than 1000 pixels wide, for example half the screen next to Google Meet) the bar moves to the bottom by itself.
+  - The small button in the palette moves it to the bottom or back to the left whenever you want; PacketShala remembers your choice.
+- **The overview map** (bottom right of the canvas) can be resized: drag the small handle at its top-left corner. It is never wider than about a third of the canvas, and the map button under the zoom buttons hides or shows it. Size and on/off are remembered.
+
+**Also in 1.8.1: smaller window for side-by-side practice**
 
 - The PacketShala window can now be made much smaller (down to 560 x 480 instead of 1000 x 640), so it fits next to Google Meet, a video or class notes. On Windows press **Win + Left arrow** in PacketShala and **Win + Right arrow** in the other window to split the screen in half.
 

@@ -3,7 +3,7 @@ import { AssistantButton } from '../components/Assistant';
 import { CABLE_CHOICES, autoConnection } from '../engine/cables';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
-import { Cable, Download, FilePlus2, FolderOpen, Save, SaveAll, Upload, Zap, Eye, EyeOff, Tag, Trash2, Copy, Undo2, Redo2, StickyNote, MousePointerClick, Keyboard, PictureInPicture2 } from 'lucide-react';
+import { Cable, Download, FilePlus2, FolderOpen, Save, SaveAll, Upload, Zap, Eye, EyeOff, Tag, Trash2, Copy, Undo2, Redo2, StickyNote, MousePointerClick, Keyboard, PictureInPicture2, PanelBottom, PanelLeft, Cpu } from 'lucide-react';
 import { useSim, useApp } from '../lib/store';
 import { api, download, type ProjectMeta } from '../lib/api';
 import { DEVICE_TEMPLATES } from '../engine/devices';
@@ -19,6 +19,7 @@ import { MissionBar } from '../components/MissionBar';
 import { clearTerminalBuffers } from '../components/Terminal';
 import { Button, Empty, Input, Modal, cx } from '../components/ui';
 import { getState } from '../engine/compute';
+import { usePref } from '../lib/prefs';
 
 export function validateTopology(t: unknown): t is Topology {
   const x = t as Topology;
@@ -96,20 +97,21 @@ function Simulator() {
   void version;
   const devCount = Object.keys(topo.devices).length;
   const link = selectedLink ? topo.links.find((l) => l.id === selectedLink) : null;
+  const pal = usePalettePos();
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <Toolbar onFlow={() => setFlowOpen(!flowOpen)} flowOpen={flowOpen} />
       <MissionBar />
       <div className="flex min-h-0 flex-1">
-        <Palette />
+        {!pal.bottom && <Palette onMove={() => pal.setPos('bottom')} />}
         <div className="relative min-w-0 flex-1" ref={canvasArea}>
           <TopologyCanvas onRequestConnect={onRequestConnect} />
           {devCount === 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <div className="max-w-md rounded-lg border border-dashed border-line bg-panel/90 p-6 text-center text-sm text-muted">
                 <p className="mb-1 text-base font-semibold text-fg">Empty network</p>
-                Click a device in the left palette and then click the canvas (Ctrl+click places many), or drag it on. Connect them with a cable from <b>Connections</b> (pick a cable type, then click two devices), or drag from the blue dot under a device. Click a device to configure it or open its CLI.
+                Click a device in the palette and then click the canvas (Ctrl+click places many), or drag it on. Connect them with a cable from <b>Connections</b> (pick a cable type, then click two devices), or drag from the blue dot under a device. Click a device to configure it or open its CLI.
               </div>
             </div>
           )}
@@ -185,6 +187,7 @@ function Simulator() {
           </aside>
         )}
       </div>
+      {pal.bottom && <BottomPalette onMove={() => pal.setPos('left')} />}
       {connect && <ConnectDialog a={connect.a} b={connect.b} cable={connect.cable} onClose={() => setConnect(null)} />}
       <Modal open={keysOpen} onClose={() => setKeysOpen(false)} title="Canvas shortcuts">
         <table className="w-full text-sm">
@@ -315,52 +318,150 @@ const GROUPS: { title: string; types: DeviceType[] }[] = [
   { title: 'WAN', types: ['cloud', 'internet'] },
 ];
 
-function Palette() {
+type PalettePos = 'auto' | 'left' | 'bottom';
+
+/** Where the device palette sits: on the left, or at the bottom like Packet Tracer. 'auto' puts it
+ *  at the bottom when the window is narrow (half a screen next to a video call). */
+function usePalettePos(): { bottom: boolean; pos: PalettePos; setPos: (p: PalettePos) => void } {
+  const [pos, setPos] = usePref<PalettePos>('palette.pos', 'auto');
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < NARROW_PX);
+  useEffect(() => {
+    const on = () => setNarrow(window.innerWidth < NARROW_PX);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return { bottom: pos === 'bottom' || (pos === 'auto' && narrow), pos, setPos };
+}
+const NARROW_PX = 1000;
+
+function DeviceButton({ t, small, onHover }: { t: DeviceType; small?: boolean; onHover?: (label: string | null) => void }) {
   const placing = useSim((s) => s.placing);
   const set = useSim((s) => s.set);
-  const mission = useSim((s) => s.mission);
-  const locked = mission?.kind === 'exam';
+  const locked = useSim((s) => s.mission?.kind === 'exam');
+  const tp = DEVICE_TEMPLATES.find((x) => x.type === t)!;
+  return (
+    <button
+      draggable={!locked}
+      disabled={locked}
+      onDragStart={(e) => {
+        e.dataTransfer.setData('application/packetshala-device', t);
+        e.dataTransfer.effectAllowed = 'move';
+      }}
+      onClick={(e) => {
+        const sticky = e.ctrlKey || e.metaKey;
+        if (placing?.type === t && placing.sticky === sticky) return set({ placing: null });
+        set({ placing: { type: t, sticky }, pendingConnect: null });
+      }}
+      onMouseEnter={() => onHover?.(`${tp.label}: ${tp.description}`)}
+      onMouseLeave={() => onHover?.(null)}
+      aria-pressed={placing?.type === t}
+      title={`${tp.label}: ${tp.description}\nClick, then click the canvas. Ctrl+click to place many. Or drag onto the canvas.`}
+      className={cx(
+        'flex shrink-0 cursor-pointer flex-col items-center rounded-md border p-1 hover:border-line hover:bg-panel2 disabled:opacity-40',
+        small && 'w-[62px]',
+        placing?.type === t ? 'border-accent bg-accent/15' : 'border-transparent',
+      )}
+    >
+      <DeviceIcon type={t} size={small ? 28 : 34} />
+      <span className="text-center text-[10.5px] leading-tight">{tp.label}</span>
+    </button>
+  );
+}
+
+function PaletteMoveButton({ to, onClick }: { to: 'left' | 'bottom'; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      title={to === 'bottom' ? 'Move the devices and cables to the bottom (like Packet Tracer) for a wider canvas' : 'Move the devices and cables back to the left side'}
+      aria-label={to === 'bottom' ? 'Move palette to the bottom' : 'Move palette to the left'}
+      className="cursor-pointer rounded p-0.5 text-muted hover:bg-panel2 hover:text-fg"
+    >
+      {to === 'bottom' ? <PanelBottom size={14} /> : <PanelLeft size={14} />}
+    </button>
+  );
+}
+
+function Palette({ onMove }: { onMove: () => void }) {
   return (
     <aside className="w-[148px] shrink-0 overflow-y-auto border-r border-line bg-panel p-2">
+      <div className="-mb-5 flex justify-end">
+        <PaletteMoveButton to="bottom" onClick={onMove} />
+      </div>
       <CablePicker />
       {GROUPS.map((g) => (
         <div key={g.title} className="mb-2">
           <div className="mb-1 px-1 text-[10px] font-semibold tracking-wide text-muted uppercase">{g.title}</div>
           <div className="grid grid-cols-2 gap-1">
-            {g.types.map((t) => {
-              const tp = DEVICE_TEMPLATES.find((x) => x.type === t)!;
-              return (
-                <button
-                  key={t}
-                  draggable={!locked}
-                  disabled={locked}
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData('application/packetshala-device', t);
-                    e.dataTransfer.effectAllowed = 'move';
-                  }}
-                  onClick={(e) => {
-                    const sticky = e.ctrlKey || e.metaKey;
-                    if (placing?.type === t && placing.sticky === sticky) return set({ placing: null });
-                    set({ placing: { type: t, sticky }, pendingConnect: null });
-                  }}
-                  aria-pressed={placing?.type === t}
-                  title={`${tp.label}: ${tp.description}\nClick, then click the canvas. Ctrl+click to place many. Or drag onto the canvas.`}
-                  className={cx(
-                    'flex cursor-pointer flex-col items-center rounded-md border p-1 hover:border-line hover:bg-panel2 disabled:opacity-40',
-                    placing?.type === t ? 'border-accent bg-accent/15' : 'border-transparent',
-                  )}
-                >
-                  <DeviceIcon type={t} size={34} />
-                  <span className="text-center text-[10.5px] leading-tight">{tp.label}</span>
-                </button>
-              );
-            })}
+            {g.types.map((t) => (
+              <DeviceButton key={t} t={t} />
+            ))}
           </div>
         </div>
       ))}
       <ModelPicker />
       <p className="px-1 text-[10.5px] leading-snug text-muted">Click a device, then the canvas. Ctrl+click = place many. Del deletes, Ctrl+Z undoes.</p>
     </aside>
+  );
+}
+
+const BOTTOM_TABS = ['Connections', ...GROUPS.map((g) => g.title), 'Models'] as const;
+type BottomTab = (typeof BOTTOM_TABS)[number];
+
+function TabIcon({ tab }: { tab: BottomTab }) {
+  if (tab === 'Connections') return <CableIcon id="auto" />;
+  if (tab === 'Models') return <Cpu size={20} className="text-muted" />;
+  const g = GROUPS.find((x) => x.title === tab)!;
+  return <DeviceIcon type={g.types[0]} size={24} />;
+}
+
+/** Packet Tracer style bar under the canvas: categories on the left, their items on the right. */
+function BottomPalette({ onMove }: { onMove: () => void }) {
+  const [tab, setTab] = usePref<BottomTab>('palette.tab', 'Network');
+  const [hover, setHover] = useState<string | null>(null);
+  const cable = useSim((s) => s.cable);
+  const placing = useSim((s) => s.placing);
+  const cur = BOTTOM_TABS.includes(tab) ? tab : 'Network';
+  const chosen =
+    hover ??
+    (cur === 'Connections'
+      ? CABLE_CHOICES.find((c) => c.id === cable)?.label
+      : placing && placing.type !== 'note'
+        ? `${DEVICE_TEMPLATES.find((x) => x.type === placing.type)?.label}: click the canvas to place it`
+        : cur === 'Models'
+          ? 'Model used for new devices (change an existing device in its Physical tab)'
+          : 'Click a device, then the canvas. Ctrl+click = place many. Or drag it onto the canvas.');
+  return (
+    <div className="flex h-[100px] shrink-0 border-t border-line bg-panel" aria-label="Devices and cables">
+      <div className="flex shrink-0 flex-col border-r border-line p-1">
+        <div className="grid grid-cols-4 gap-0.5" role="tablist">
+          {BOTTOM_TABS.map((t) => (
+            <button
+              key={t}
+              role="tab"
+              aria-selected={cur === t}
+              onClick={() => setTab(t)}
+              title={t}
+              aria-label={t}
+              className={cx('flex h-[34px] w-[38px] cursor-pointer items-center justify-center rounded-md border', cur === t ? 'border-accent bg-accent/15' : 'border-transparent hover:border-line hover:bg-panel2')}
+            >
+              <TabIcon tab={t} />
+            </button>
+          ))}
+          <div className="flex items-center justify-center">
+            <PaletteMoveButton to="left" onClick={onMove} />
+          </div>
+        </div>
+        <div className="mt-auto truncate px-1 text-[10.5px] font-semibold tracking-wide text-muted uppercase">{cur}</div>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 items-start gap-1 overflow-x-auto p-1">
+          {cur === 'Connections' && <CableButtons onHover={setHover} row />}
+          {GROUPS.filter((g) => g.title === cur).flatMap((g) => g.types.map((t) => <DeviceButton key={t} t={t} small onHover={setHover} />))}
+          {cur === 'Models' && <ModelPicker compact />}
+        </div>
+        <div className="truncate border-t border-line px-2 py-0.5 text-center text-[11px] text-muted">{chosen}</div>
+      </div>
+    </div>
   );
 }
 
@@ -405,48 +506,55 @@ function CableIcon({ id }: { id: CableType | 'auto' }) {
   );
 }
 
-function CablePicker() {
+function CableButtons({ onHover, row }: { onHover: (id: string | null) => void; row?: boolean }) {
   const pending = useSim((s) => s.pendingConnect);
   const cable = useSim((s) => s.cable);
   const set = useSim((s) => s.set);
+  return (
+    <div className={row ? 'flex shrink-0 gap-1' : 'grid grid-cols-3 gap-1'}>
+      {CABLE_CHOICES.map((c) => {
+        const active = !!pending && cable === c.id;
+        return (
+          <button
+            key={c.id}
+            onClick={(e) => set(active ? { pendingConnect: null } : { cable: c.id, placing: null, pendingConnect: { a: '', b: '', sticky: e.ctrlKey || e.metaKey } })}
+            onMouseEnter={() => onHover(row ? c.label : c.id)}
+            onMouseLeave={() => onHover(null)}
+            title={`${c.label}: ${c.help}\nCtrl+click to connect several pairs in a row.`}
+            aria-label={c.label}
+            aria-pressed={active}
+            className={cx('flex shrink-0 cursor-pointer items-center justify-center rounded-md border p-0.5', row && 'h-[40px] w-[40px]', active ? 'border-accent bg-accent/15' : 'border-line bg-panel2 hover:border-accent/60')}
+          >
+            <CableIcon id={c.id} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function CablePicker() {
+  const cable = useSim((s) => s.cable);
   const [hover, setHover] = useState<string | null>(null);
   const shown = CABLE_CHOICES.find((c) => c.id === (hover ?? cable))!;
   return (
     <div className="mb-2">
       <div className="mb-1 px-1 text-[10px] font-semibold tracking-wide text-muted uppercase">Connections</div>
-      <div className="grid grid-cols-3 gap-1">
-        {CABLE_CHOICES.map((c) => {
-          const active = !!pending && cable === c.id;
-          return (
-            <button
-              key={c.id}
-              onClick={(e) => set(active ? { pendingConnect: null } : { cable: c.id, placing: null, pendingConnect: { a: '', b: '', sticky: e.ctrlKey || e.metaKey } })}
-              onMouseEnter={() => setHover(c.id)}
-              onMouseLeave={() => setHover(null)}
-              title={`${c.label}: ${c.help}\nCtrl+click to connect several pairs in a row.`}
-              aria-label={c.label}
-              aria-pressed={active}
-              className={cx('flex cursor-pointer items-center justify-center rounded-md border p-0.5', active ? 'border-accent bg-accent/15' : 'border-line bg-panel2 hover:border-accent/60')}
-            >
-              <CableIcon id={c.id} />
-            </button>
-          );
-        })}
-      </div>
+      <CableButtons onHover={setHover} />
       <div className="mt-1 rounded border border-line px-1 py-0.5 text-center text-[10.5px] leading-tight">{shown.label}</div>
     </div>
   );
 }
 
-function ModelPicker() {
+function ModelPicker({ compact }: { compact?: boolean } = {}) {
   const newModels = useSim((s) => s.newModels);
   const set = useSim((s) => s.set);
   const [type, setType] = useState<HwType>('router');
   const cls = 'mt-0.5 w-full rounded border border-line bg-panel2 px-1 py-0.5 text-[11px] text-fg';
   return (
-    <div className="mb-2 rounded-md border border-line p-1.5">
-      <div className="mb-1 text-[10px] font-semibold tracking-wide text-muted uppercase">Model for new devices</div>
-      <label className="mb-1 block text-[10.5px] text-muted">
+    <div className={compact ? 'flex shrink-0 gap-2 p-1' : 'mb-2 rounded-md border border-line p-1.5'}>
+      {!compact && <div className="mb-1 text-[10px] font-semibold tracking-wide text-muted uppercase">Model for new devices</div>}
+      <label className={cx('mb-1 block text-[10.5px] text-muted', compact && 'w-[190px]')}>
         Device
         <select value={type} onChange={(e) => setType(e.target.value as HwType)} className={cls} aria-label="Device type for model">
           {(Object.keys(TYPE_LABEL) as HwType[]).map((t) => (
@@ -456,7 +564,7 @@ function ModelPicker() {
           ))}
         </select>
       </label>
-      <label className="mb-1 block text-[10.5px] text-muted">
+      <label className={cx('mb-1 block text-[10.5px] text-muted', compact && 'w-[190px]')}>
         Model
         <select value={newModels[type]} onChange={(e) => set({ newModels: { ...newModels, [type]: e.target.value } })} className={cls} aria-label="Model for new devices">
           {modelsFor(type).map((m) => (
@@ -466,7 +574,7 @@ function ModelPicker() {
           ))}
         </select>
       </label>
-      <p className="text-[10px] leading-snug text-muted">Change an existing device in its Physical tab.</p>
+      {!compact && <p className="text-[10px] leading-snug text-muted">Change an existing device in its Physical tab.</p>}
     </div>
   );
 }
