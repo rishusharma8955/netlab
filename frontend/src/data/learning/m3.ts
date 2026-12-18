@@ -5,7 +5,7 @@ export const m3: Module = {
   num: 3,
   title: 'IP Connectivity',
   weight: '25%',
-  intro: 'How routers decide where to send packets: the routing table, static and default routes, floating statics, OSPFv2 single-area, first-hop redundancy and longest-prefix match.',
+  intro: 'How routers decide where to send packets: the routing table, static and default routes, floating statics, OSPFv2 single-area, RIP, EIGRP, the idea of redistribution, first-hop redundancy and longest-prefix match.',
   topics: [
     {
       id: 'm3-rtable',
@@ -218,6 +218,176 @@ Ethernet par **DR/BDR** election hota hai: sabse zyada **priority** (default 1, 
       ],
       exercise: 'Open Troubleshooting > "OSPF neighbours missing" and find the mismatch.',
       labs: ['lab-27', 'lab-30'],
+    },
+    {
+      id: 'm3-rip',
+      title: 'RIP (Routing Information Protocol)',
+      en: `**RIP** is the oldest common **distance-vector** routing protocol. It is not in the current CCNA 200-301 exam topics, but many courses still teach it because it shows clearly how distance-vector routing works.
+
+- **Metric = hop count** (number of routers to cross). Maximum **15**; **16 = unreachable**. So RIP only suits small networks.
+- Every **30 s** a router sends its **whole routing table** to its neighbours. Timers: invalid 180 s, hold-down 180 s, flush 240 s.
+- AD **120** (OSPF 110 and EIGRP 90 win over it). Uses **UDP port 520**.
+- **RIPv1** is classful: updates carry no subnet mask and go to broadcast 255.255.255.255. **RIPv2** is classless: it sends the mask, uses multicast **224.0.0.9** and supports authentication. Always use \`version 2\`.
+- Without a \`version\` command a router sends v1 and accepts v1 and v2. With \`version 2\` it only sends and accepts v2.
+- The \`network\` command takes a **classful network with no mask**: \`network 10.0.0.0\` turns RIP on for every interface in 10.x.x.x.
+- **Auto-summary** sends a whole class A/B/C network at a major network boundary. It breaks **discontiguous** networks (the same major network on two sides of another network), so use \`no auto-summary\`.
+- Loop prevention: **split horizon** (a route is not sent back out of the interface it was learned on), route poisoning (metric 16) and hold-down timers.
+
+Configuration:
+\`\`\`
+router rip
+ version 2
+ no auto-summary
+ network 192.168.10.0
+ network 10.0.0.0
+ passive-interface g0/0
+\`\`\``,
+      hi: `**RIP** sabse purana **distance-vector** routing protocol hai. Naye CCNA 200-301 syllabus mein nahi hai, lekin distance-vector samajhne ke liye bahut institute ise padhate hain.
+
+- **Metric = hop count** (kitne router paar karne hain). Maximum **15**, **16 = unreachable**. Isliye sirf chhote network ke liye.
+- Har **30 second** mein router apni **poori routing table** neighbours ko bhejta hai.
+- AD **120**, UDP port **520**.
+- **RIPv1** classful hai (mask nahi bhejta, broadcast karta hai). **RIPv2** mask bhejta hai, multicast **224.0.0.9**. Hamesha \`version 2\` lagao.
+- \`network\` command mein **classful network, bina mask**: \`network 10.0.0.0\`.
+- **Auto-summary** discontiguous network ko tod deta hai, isliye \`no auto-summary\` lagao.
+- Loop rokne ke liye **split horizon**: jis interface se route seekha, usi par wapas nahi bhejta.`,
+      example: 'R1, R2 and R3 are in a chain. After "router rip / version 2 / no auto-summary" and the right network statements on each, R1 shows "R 192.168.30.0/24 [120/2] via 10.0.12.2": 120 is the AD, 2 is the hop count (R2 and R3).',
+      diagram: `LAN1 --[R1]--10.0.12.0/30--[R2]--10.0.23.0/30--[R3]-- LAN3
+        hop 1 to R2's networks     hop 2 to LAN3`,
+      commands: [
+        ['router rip', 'Start RIP'],
+        ['version 2', 'Use RIPv2 (sends the subnet mask)'],
+        ['no auto-summary', 'Do not summarise at major network boundaries'],
+        ['network 10.0.0.0', 'Turn RIP on for interfaces in this classful network'],
+        ['passive-interface g0/0', 'No updates out of the LAN port (the LAN is still advertised)'],
+        ['default-information originate', 'Send a default route to the other RIP routers'],
+        ['show ip route rip', 'Only the R routes'],
+        ['show ip rip database', 'Everything RIP knows'],
+        ['show ip protocols', 'Version, timers, networks, passive interfaces'],
+      ],
+      mistakes: [
+        'Typing a subnet or a wildcard in "network" - RIP takes only the classful network (network 10.0.0.0).',
+        '"version 2" on one router only: it ignores the v1 updates of the other one.',
+        'Leaving auto-summary on with a discontiguous network, so routers get a summary that points the wrong way.',
+        'Making the router-to-router link passive: updates stop going out of it.',
+        'Expecting RIP to reach a network 16 hops away.',
+      ],
+      quiz: [
+        { q: 'What is the metric of RIP?', o: ['Bandwidth', 'Delay', 'Hop count', 'Cost'], a: 2, e: 'RIP counts routers (hops); 15 is the maximum.' },
+        { q: 'Which hop count means "unreachable" in RIP?', o: ['15', '16', '255', '0'], a: 1, e: '16 = infinity in RIP.' },
+        { q: 'Which statements are true for RIPv2 but not RIPv1? (Choose two)', o: ['It sends the subnet mask in updates', 'It uses multicast 224.0.0.9', 'Its metric is hop count', 'Its AD is 120'], a: [0, 1], e: 'Both versions use hop count and AD 120; v2 is classless and multicasts.' },
+        { q: 'What is the AD of RIP?', o: ['90', '110', '120', '170'], a: 2, e: 'EIGRP 90, OSPF 110, RIP 120.' },
+        { q: 'A network admin types "network 10.1.1.0" under router rip. What does the router store?', o: ['network 10.1.1.0', 'network 10.0.0.0', 'network 10.1.0.0', 'An error'], a: 1, e: 'RIP network statements are classful; 10.x is class A.' },
+      ],
+      exercise: 'Do the RIPv2 lab. Then remove "version 2" from R3 only and watch which routers lose routes (show ip route rip, show ip protocols).',
+      labs: ['lab-36'],
+    },
+    {
+      id: 'm3-eigrp',
+      title: 'EIGRP',
+      en: `**EIGRP (Enhanced Interior Gateway Routing Protocol)** is an **advanced distance-vector** protocol made by Cisco (published as informational RFC 7868 in 2016). It is not in the current CCNA 200-301 exam topics, but it is very common in Cisco networks and courses.
+
+- Algorithm: **DUAL**. It keeps a backup path ready, so it converges very fast.
+- AD **90** for internal routes, **170** for external (redistributed) routes (\`D EX\`).
+- IP protocol **88**, multicast **224.0.0.10**. Hellos every **5 s**, hold time **15 s** on LANs. Only changes are sent, not the whole table.
+- Neighbours need: the **same AS number**, the same **K values**, the same subnet, matching authentication, and the interface must not be passive.
+- **Metric** (default) = 256 x (10^7 / slowest bandwidth in kbps + total delay in microseconds / 10). Bandwidth and delay; change the delay with \`delay\` on an interface.
+- **Feasible distance (FD)**: this router's best metric to a network. **Reported distance (RD)**: the neighbour's own metric to it.
+- **Successor** = the best path (in the routing table). **Feasible successor** = a backup path whose **RD is lower than the FD** (the feasibility condition, which guarantees no loop).
+- \`variance\` allows unequal-cost load balancing over feasible successors.
+- \`network\` takes a **wildcard mask**. Auto-summary is off by default since IOS 15.
+
+Configuration:
+\`\`\`
+router eigrp 100
+ no auto-summary
+ network 192.168.10.0 0.0.0.255
+ network 10.0.12.0 0.0.0.3
+ passive-interface g0/0
+\`\`\``,
+      hi: `**EIGRP** Cisco ka **advanced distance-vector** protocol hai. Naye CCNA 200-301 syllabus mein nahi hai, lekin Cisco networks aur classes mein bahut chalta hai.
+
+- Algorithm **DUAL**: backup path pehle se ready rakhta hai, isliye bahut jaldi converge hota hai.
+- AD **90** (internal), **170** (external).
+- Neighbour ke liye **same AS number**, same K values, same subnet zaroori hai.
+- Metric = bandwidth + delay.
+- **Successor** = best path. **Feasible successor** = backup path, jiska **RD < FD** ho.
+- \`network\` mein **wildcard mask** lagta hai.`,
+      example: 'R1 reaches LAN3 through R2 (metric 3328) and through R4 (metric 5000, RD 2816). 2816 < 3328, so the R4 path is a feasible successor: if R2 fails, R1 switches at once without asking anyone.',
+      diagram: `        [R2]
+       /    \\
+LAN1-[R1]    [R3]-LAN3
+       \\    /
+        [R4]
+successor via R2, feasible successor via R4`,
+      commands: [
+        ['router eigrp 100', 'Start EIGRP in AS 100 (must match on neighbours)'],
+        ['network 10.0.12.0 0.0.0.3', 'Enable EIGRP on interfaces in this range (wildcard)'],
+        ['passive-interface g0/0', 'No hellos on the LAN'],
+        ['eigrp router-id 1.1.1.1', 'Set the router ID'],
+        ['variance 2', 'Load-balance over feasible successors up to 2x the best metric'],
+        ['show ip eigrp neighbors', 'Neighbours'],
+        ['show ip eigrp topology', 'Successors, feasible successors, FD and RD'],
+        ['show ip route eigrp', 'Only the D routes'],
+      ],
+      mistakes: [
+        'Different AS numbers on the two routers - no neighbours.',
+        'Using a subnet mask instead of a wildcard in "network".',
+        'Thinking the AS number is local like the OSPF process ID - in EIGRP it must match.',
+        'Expecting a backup path whose RD is higher than the FD to be a feasible successor.',
+      ],
+      quiz: [
+        { q: 'What is the AD of an internal EIGRP route?', o: ['90', '110', '120', '170'], a: 0, e: 'Internal EIGRP = 90, external = 170.' },
+        { q: 'Which must match for two EIGRP routers to become neighbours? (Choose two)', o: ['AS number', 'Router ID', 'K values', 'Hostname'], a: [0, 2], e: 'AS number and K values must match; router IDs must differ.' },
+        { q: 'When is a path a feasible successor?', o: ['When its RD is lower than the FD of the successor', 'When its metric equals the FD', 'When it has fewer hops', 'When its AD is lower'], a: 0, e: 'That is the feasibility condition.' },
+        { q: 'Which values does the default EIGRP metric use?', o: ['Hop count', 'Bandwidth and delay', 'Cost only', 'Load and reliability'], a: 1, e: 'K1 and K3 are 1 by default: bandwidth and delay.' },
+      ],
+      exercise: 'Do the EIGRP lab, then add a slower path (raise "delay" on one interface) and find the successor and feasible successor in "show ip eigrp topology".',
+      labs: ['lab-35'],
+    },
+    {
+      id: 'm3-redist',
+      title: 'Route redistribution (concept)',
+      en: `**Redistribution** copies routes learned one way (static, connected, RIP, EIGRP, OSPF) into another routing protocol. It is done on the router that runs both, at the border between two routing domains, for example after two companies merge. It is a CCNP topic, not CCNA.
+
+- Routes that come in this way are **external**: \`O E2\` in OSPF, \`D EX\` (AD 170) in EIGRP.
+- Every protocol needs a **seed metric** for the routes it receives. Give one with \`metric\` (RIP: hops; EIGRP: bandwidth, delay, reliability, load, MTU). Without it RIP and EIGRP may treat routes from another protocol as unreachable. OSPF uses 20 by default.
+- In OSPF on older IOS add \`subnets\`, or only classful networks are redistributed.
+- Redistributing both ways at more than one router can create **routing loops**; route tags and route-maps prevent this.
+
+Examples:
+\`\`\`
+router ospf 1
+ redistribute rip subnets
+ redistribute static subnets
+router rip
+ redistribute ospf 1 metric 2
+router eigrp 100
+ redistribute ospf 1 metric 10000 100 255 1 1500
+\`\`\`
+
+**In PacketShala** redistribution is not simulated: the command is refused with a note. To give other routers a way out, use \`default-information originate\` (RIP, OSPF) or static routes.`,
+      hi: `**Redistribution** = ek protocol ke routes doosre protocol mein daalna (jaise RIP ke routes OSPF mein). Ye do routing domains ke border wale router par hota hai. Ye CCNP ka topic hai, CCNA ka nahi.
+
+- Aise routes **external** kehlate hain: OSPF mein \`O E2\`, EIGRP mein \`D EX\` (AD 170).
+- **Seed metric** dena padta hai (\`metric\`), warna RIP aur EIGRP route ko unreachable maan sakte hain.
+- Do jagah dono taraf redistribution se **routing loop** ban sakta hai.
+
+**PacketShala mein** redistribution simulate nahi hota. Default route bhejne ke liye \`default-information originate\` ya static route use karo.`,
+      example: 'Company A runs OSPF, company B runs RIP. The border router runs both and has "redistribute rip subnets" under OSPF and "redistribute ospf 1 metric 2" under RIP, so each side learns the other side\'s networks.',
+      commands: [
+        ['redistribute rip subnets', 'Under OSPF: bring RIP routes in (type E2)'],
+        ['redistribute ospf 1 metric 2', 'Under RIP: bring OSPF routes in with 2 hops'],
+        ['redistribute static subnets', 'Under OSPF: advertise static routes'],
+        ['default-information originate', 'Advertise a default route instead of many routes'],
+      ],
+      mistakes: ['Forgetting the seed metric for RIP or EIGRP.', 'Forgetting "subnets" in OSPF on older IOS.', 'Two-way redistribution at two routers without filtering, causing loops.'],
+      quiz: [
+        { q: 'How does an OSPF router show a route redistributed from RIP by default?', o: ['O', 'O IA', 'O E2', 'R'], a: 2, e: 'Redistributed routes are external type 2 by default.' },
+        { q: 'What is the AD of an external EIGRP route?', o: ['90', '110', '120', '170'], a: 3, e: 'D EX routes have AD 170.' },
+        { q: 'Why do you add a metric when redistributing into RIP?', o: ['To set the hop count of the new routes', 'To change the AD', 'To enable version 2', 'It is never needed'], a: 0, e: 'RIP needs a hop count for routes from other protocols.' },
+      ],
+      exercise: 'Draw two routing domains (OSPF and RIP) with one border router and write its redistribution commands. Then build the same network in PacketShala with a default route from the border router (default-information originate) instead.',
     },
     {
       id: 'm3-fhrp',

@@ -814,7 +814,7 @@ S  2001:DB8:2::/64 [1/0]
     num: 35,
     title: 'EIGRP for IPv4',
     level: 'Advanced',
-    topic: 'm3-ospf',
+    topic: 'm3-eigrp',
     objective: 'Configure EIGRP AS 100 on three routers so the two LANs can reach each other, make the LAN interfaces passive, and read the topology table (successor, feasible distance).',
     devices: ['3 x Router', '2 x Switch', '2 x PC'],
     diagram: `PC1 --[SW1]-- G0/0 [R1] G0/1 --- G0/1 [R2] G0/2 --- G0/1 [R3] G0/0 --[SW2]-- PC2
@@ -856,5 +856,53 @@ D     192.168.30.0/24 [90/3328] via 10.0.12.2, 00:00:12, GigabitEthernet0/1`,
       { kind: 'route', device: 'R1', prefix: '192.168.30.0/24', code: 'D', label: 'R1 learned 192.168.30.0/24 via EIGRP (D)' },
     ],
   },
+  {
+    id: 'lab-36',
+    num: 36,
+    title: 'RIPv2 between three routers',
+    level: 'Intermediate',
+    topic: 'm3-rip',
+    objective: 'Configure RIP version 2 on three routers so the two LANs can reach each other, turn off auto-summary, make the LAN interfaces passive, and read the R routes (AD 120, metric = hops).',
+    devices: ['3 x Router', '2 x Switch', '2 x PC'],
+    diagram: `PC1 --[SW1]-- G0/0 [R1] G0/1 --- G0/1 [R2] G0/2 --- G0/1 [R3] G0/0 --[SW2]-- PC2
+192.168.10.0/24     10.0.12.0/30        10.0.23.0/30      192.168.30.0/24`,
+    ipTable: [
+      { device: 'R1', iface: 'G0/0', ip: '192.168.10.1', mask: '255.255.255.0' },
+      { device: 'R1', iface: 'G0/1', ip: '10.0.12.1', mask: '255.255.255.252' },
+      { device: 'R2', iface: 'G0/1', ip: '10.0.12.2', mask: '255.255.255.252' },
+      { device: 'R2', iface: 'G0/2', ip: '10.0.23.1', mask: '255.255.255.252' },
+      { device: 'R3', iface: 'G0/1', ip: '10.0.23.2', mask: '255.255.255.252' },
+      { device: 'R3', iface: 'G0/0', ip: '192.168.30.1', mask: '255.255.255.0' },
+      { device: 'PC1', iface: 'Fa0', ip: '192.168.10.10', mask: '255.255.255.0', gw: '192.168.10.1' },
+      { device: 'PC2', iface: 'Fa0', ip: '192.168.30.10', mask: '255.255.255.0', gw: '192.168.30.1' },
+    ],
+    steps: [
+      'All routers: `router rip`, `version 2`, `no auto-summary`.',
+      'R1: `network 192.168.10.0`, `network 10.0.0.0`, `passive-interface g0/0`. RIP takes only the classful network, no mask.',
+      'R2: `network 10.0.0.0` (it covers both of its links).',
+      'R3: `network 10.0.0.0`, `network 192.168.30.0`, `passive-interface g0/0`.',
+      '`show ip route rip` on R1: 192.168.30.0/24 with [120/2] - AD 120, 2 hops (R2 and R3).',
+      '`show ip protocols` shows version 2, the networks and the passive interface. `show ip rip database` lists everything RIP knows.',
+      'Test PC1 -> PC2. Then type `no version` under router rip on R3 only and see which routes disappear, and on which router.',
+    ],
+    config: [
+      { device: 'R1', commands: 'router rip\n version 2\n no auto-summary\n network 192.168.10.0\n network 10.0.0.0\n passive-interface g0/0' },
+      { device: 'R2', commands: 'router rip\n version 2\n no auto-summary\n network 10.0.0.0' },
+      { device: 'R3', commands: 'router rip\n version 2\n no auto-summary\n network 10.0.0.0\n network 192.168.30.0\n passive-interface g0/0' },
+    ],
+    verify: ['show ip route rip', 'show ip protocols', 'show ip rip database'],
+    expected: `R1#show ip route rip
+     10.0.0.0/30 is subnetted, 1 subnets
+R       10.0.23.0/30 [120/1] via 10.0.12.2, 00:00:12, GigabitEthernet0/1
+R       192.168.30.0/24 [120/2] via 10.0.12.2, 00:00:12, GigabitEthernet0/1`,
+    errors: ['A mask or wildcard after "network" - RIP accepts only the classful network.', '"version 2" on one router only - it ignores the version 1 updates of the others.', 'Making the router-to-router link passive - no updates go out of it.'],
+    start: eigrpNet(),
+    checks: [
+      { kind: 'config', device: 'R1', regex: 'router rip\\n version 2', label: 'R1 runs RIP version 2' },
+      { kind: 'config', device: 'R1', regex: 'passive-interface GigabitEthernet0/0', label: 'R1 LAN interface passive' },
+      { kind: 'route', device: 'R1', prefix: '192.168.30.0/24', code: 'R', label: 'R1 learned 192.168.30.0/24 via RIP (R)' },
+      { kind: 'route', device: 'R3', prefix: '192.168.10.0/24', code: 'R', label: 'R3 learned 192.168.10.0/24 via RIP (R)' },
+      { kind: 'ping', from: 'PC1', to: '192.168.30.10', label: 'PC1 reaches PC2' },
+    ],
+  },
 ];
-

@@ -5,7 +5,7 @@ export const m1: Module = {
   num: 1,
   title: 'Network Fundamentals',
   weight: '20%',
-  intro: 'What a network is made of, how devices talk (OSI/TCP-IP), Ethernet, MAC and IP addressing, TCP/UDP, ARP, ICMP, cabling and wireless basics.',
+  intro: 'What a network is made of, how devices talk (OSI/TCP-IP), Ethernet, MAC and IP addressing, TCP/UDP, ARP, ICMP, cabling, wireless basics and virtualization.',
   topics: [
     {
       id: 'm1-components',
@@ -637,6 +637,53 @@ Speed mismatch ho to link **down** ho jaata hai. Dono side auto rakho ya dono sa
         { q: 'Which access method do 802.11 networks use?', o: ['CSMA/CD', 'CSMA/CA', 'Token passing', 'TDMA'], a: 1, e: 'Wireless uses collision avoidance.' },
       ],
       exercise: 'Build an AP with two SSIDs, connect two laptops (one to each SSID) and check which VLAN each laptop lands in.',
+    },
+    {
+      id: 'm1-virtual',
+      title: 'Virtualization: VMs, containers and VRFs',
+      en: `**Virtualization** runs many "virtual" machines, networks or routing tables on one piece of hardware. It is CCNA 200-301 exam topic 1.12.
+
+**Virtual machines (VMs)**
+- A **hypervisor** shares one physical server's CPU, memory, disk and NICs between several VMs. Each VM has its own operating system.
+- **Type 1 (bare metal)** runs directly on the hardware: VMware ESXi, Microsoft Hyper-V, KVM. Used in data centres.
+- **Type 2 (hosted)** runs as an app on a normal OS: VirtualBox, VMware Workstation. Used on laptops for labs.
+- Each VM has a **vNIC** connected to a **virtual switch (vSwitch)** inside the host. The vSwitch reaches the network through the server's physical NIC, often as an **802.1Q trunk**, so VMs can be in different VLANs.
+
+**Containers**
+- A container packs an app and its libraries but **shares the host's OS kernel**. It is much smaller than a VM and starts in seconds. Example: **Docker**; many containers are managed with **Kubernetes**.
+
+**VRF (Virtual Routing and Forwarding)**
+- A **VRF** gives one router **several separate routing tables**. Interfaces in different VRFs cannot reach each other by default, and the **same IP subnet can be used in two VRFs**.
+- Used by service providers (one router, many customers) and to separate traffic like guest and staff. **VRF-lite** = VRFs without MPLS.
+
+**Cloud** (a related idea): IaaS, PaaS and SaaS sell virtual servers, platforms and software as a service, built on the same virtualization.`,
+      hi: `**Virtualization** = ek hi hardware par kai "virtual" machine, network ya routing table chalana. Ye CCNA 200-301 ka topic 1.12 hai.
+
+- **VM**: **hypervisor** ek server ka CPU, RAM, disk aur NIC kai VMs mein baant deta hai. Har VM ka apna OS hota hai.
+  - **Type 1 (bare metal)**: seedha hardware par (ESXi, Hyper-V, KVM). Data centre mein.
+  - **Type 2 (hosted)**: Windows jaise OS ke upar ek app (VirtualBox, VMware Workstation). Laptop par lab ke liye.
+  - VM ka **vNIC** host ke andar **vSwitch** se judta hai, aur vSwitch physical NIC (aksar **trunk**) se network se.
+- **Container** (jaise **Docker**): app aur uski libraries, lekin host ka **OS kernel share** karta hai. VM se bahut halka, seconds mein start.
+- **VRF**: ek router mein **kai alag routing tables**. Do VRF mein **same IP subnet** bhi chal sakta hai.`,
+      example: 'A company runs 20 servers as VMs on two ESXi hosts. Each host has one 10G trunk to the switch carrying VLAN 10 (web VMs) and VLAN 20 (database VMs). A provider router has VRF CUST-A and VRF CUST-B, and both customers use 192.168.1.0/24 without any clash.',
+      diagram: `   VM1   VM2   VM3        (each has a vNIC)
+     \\    |    /
+     [ vSwitch ]           inside the host
+         |
+   physical NIC --trunk-- [Switch]
+   Type 1 hypervisor on the server hardware`,
+      mistakes: [
+        'Thinking a container has its own OS kernel like a VM.',
+        'Mixing up Type 1 (on the hardware) and Type 2 (on a host OS) hypervisors.',
+        'Thinking two VRFs can talk to each other by default.',
+      ],
+      quiz: [
+        { q: 'Which hypervisor type runs directly on the server hardware?', o: ['Type 1', 'Type 2', 'Container', 'VRF'], a: 0, e: 'Type 1 = bare metal (ESXi, Hyper-V, KVM).' },
+        { q: 'What do containers share with the host?', o: ['Nothing', 'The OS kernel', 'The MAC address', 'The routing table'], a: 1, e: 'Containers share the host kernel; VMs each run their own OS.' },
+        { q: 'What does a VRF give a router?', o: ['More interfaces', 'Several separate routing tables', 'Faster CPU', 'A virtual IP for HSRP'], a: 1, e: 'Each VRF is its own routing and forwarding table; subnets may overlap between VRFs.' },
+        { q: 'How do VMs on one host usually connect to the physical network?', o: ['Through a virtual switch and the physical NIC', 'Directly to the router', 'Through a console cable', 'They cannot'], a: 0, e: 'vNIC -> vSwitch -> physical NIC (often a trunk).' },
+      ],
+      exercise: 'PacketShala does not simulate hypervisors, containers or VRFs. Draw one server with three VMs in VLAN 10 and 20, its vSwitch, and the trunk to a switch, then build the switch side in PacketShala: VLAN 10 and 20 and a trunk port toward the host, plus a Server on a VLAN 10 access port standing in for one VM.',
     },
   ],
 };

@@ -1,4 +1,15 @@
-**What is new in 1.8.2: devices and cables at the bottom, adjustable overview map**
+**What is new in 1.8.3: new lessons for RIP, EIGRP, redistribution and virtualization**
+
+- **CCNA Learning > Module 3** has three new lessons, each in English and Hinglish with commands, common mistakes and a quiz:
+  - **RIP**: hop count, v1 vs v2, classful network statements, auto-summary, split horizon, passive interfaces.
+  - **EIGRP**: DUAL, AS number, metric, successor and feasible successor (FD and RD), variance.
+  - **Route redistribution (concept)**: what it is, seed metrics, E2 and D EX routes. PacketShala does not simulate redistribution; the lesson says so and shows what to use instead.
+- **CCNA Learning > Module 1** has a new lesson **Virtualization: VMs, containers and VRFs** (CCNA 200-301 topic 1.12): Type 1 and Type 2 hypervisors, virtual switches, containers, VRFs.
+- New **Lab 36: RIPv2 between three routers**, checked automatically like the other labs. The EIGRP lab is now linked to the new EIGRP lesson.
+- RIP, EIGRP and redistribution are not in the current CCNA 200-301 exam topics; the lessons say so. They are there because many classes still teach them.
+- Note: there are now more lessons in total, so the "topics studied" part of your CCNA progress percentage can drop a little until you read the new ones.
+
+**Also in 1.8.2: devices and cables at the bottom, adjustable overview map**
 
 - **Devices and cables can sit at the bottom of the simulator**, like in Packet Tracer, so the canvas gets the full width. Pick a category on the left of the bar (Connections, Network, Wireless, End devices, WAN, Models) and its devices or cables appear next to it; the line under them names what you point at.
   - In a narrow window (less than 1000 pixels wide, for example half the screen next to Google Meet) the bar moves to the bottom by itself.
