@@ -92,7 +92,7 @@ def open_window(url: str, data: Path) -> bool:
 
         webview.settings["ALLOW_DOWNLOADS"] = True  # topology / notes / backup exports
         webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
-        webview.create_window(TITLE, url, width=1440, height=900, min_size=(1000, 640), maximized=True, text_select=True)
+        webview.create_window(TITLE, url, width=1440, height=900, min_size=(560, 480), maximized=True, text_select=True)
         webview.start(gui="edgechromium", private_mode=False, storage_path=str(data / "webview"))
         return True
     except Exception:

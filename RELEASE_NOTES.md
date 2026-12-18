@@ -1,4 +1,8 @@
-**What is new in 1.8.0: RIP, PPP and Packet Tracer configs that paste cleanly**
+**What is new in 1.8.1: smaller window for side-by-side practice**
+
+- The PacketShala window can now be made much smaller (down to 560 x 480 instead of 1000 x 640), so it fits next to Google Meet, a video or class notes. On Windows press **Win + Left arrow** in PacketShala and **Win + Right arrow** in the other window to split the screen in half.
+
+**Also in 1.8.0: RIP, PPP and Packet Tracer configs that paste cleanly**
 
 - **RIP is now simulated** (it used to be "not simulated"): `router rip`, `version 1|2`, `network`, `passive-interface` (also `passive-interface default`), `no auto-summary`, `default-information originate`. Routers swap routes, the routes show up as **R** in `show ip route` (`[120/hops]`), and `show ip route rip`, `show ip rip database` and `show ip protocols` show what RIP is doing.
   - It behaves like the real protocol in the cases a CCNA lab runs into: classful `network` statements, a router with `version 2` ignoring the version 1 updates of a neighbour that has no `version` command, auto-summary breaking a discontiguous network, split horizon, a 15-hop limit and up to 4 equal paths.
